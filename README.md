@@ -52,7 +52,14 @@ Serve un account Supabase e Node 20+. Docker serve solo se vuoi il database anch
    npm install
    npm run dev                  # http://localhost:5173
    ```
-   Per pubblicarla: `npm run build` produce `app/dist/`, un sito statico da mettere su Vercel, Netlify o GitHub Pages. L'app non contiene dati: senza login non mostra nulla.
+   L'app non contiene dati: senza login non mostra nulla.
+
+   **Pubblicazione su GitHub Pages** (workflow `.github/workflows/pages.yml`, parte a ogni push su `main` che tocca `app/`):
+   - *Settings → Pages → Build and deployment → Source*: **GitHub Actions**
+   - *Settings → Secrets and variables → Actions → Variables*: `SUPABASE_URL` e `SUPABASE_ANON_KEY`
+   - in Supabase, *Authentication → URL Configuration*: Site URL `https://marcoaimo.github.io/glossario-dnd/`, da aggiungere anche tra i Redirect URLs
+
+   L'indirizzo dell'app è `https://marcoaimo.github.io/glossario-dnd/`.
 6. **Giocatori**: *Authentication → Users → Invite user*. Quando hanno impostato la password, in *Gestione → Utenti* assegni il ruolo «Lettore».
 7. **Strumenti**: in *Gestione → Chiavi degli strumenti* crei una chiave per ciascuno (si vede una volta sola) e la passi al client.
 
