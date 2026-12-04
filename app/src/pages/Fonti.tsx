@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { aggiornaFacette, useFacette } from '../lib/facette'
 import { messaggio } from '../lib/supabase'
-import { TIPI_FONTE, type Fonte } from '../lib/tipi'
+import { TIPI_FONTE, edizione, type Fonte } from '../lib/tipi'
 
 const NUOVA: Fonte = { id: '', titolo: '', titolo_it: '', tipo: 'rulebook', ruleset: '2024', url: '', livello: '', estratta_il: null, note: '', ordine: 100 }
 
@@ -25,7 +25,7 @@ function Modulo({ iniziale, nuova, chiudi }: { iniziale: Fonte; nuova: boolean; 
         <label className="campo">Tipo<select value={f.tipo} onChange={e => set({ tipo: e.target.value as Fonte['tipo'] })}>{TIPI_FONTE.map(t => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
         <label className="campo">Titolo originale *<input required value={f.titolo} onChange={e => set({ titolo: e.target.value })} /></label>
         <label className="campo">Titolo italiano<input value={f.titolo_it || ''} onChange={e => set({ titolo_it: e.target.value })} /></label>
-        <label className="campo">Regole<select value={f.ruleset} onChange={e => set({ ruleset: e.target.value as Fonte['ruleset'] })}><option value="2024">2024</option><option value="2014">2014</option></select></label>
+        <label className="campo">Edizione delle regole<select value={f.ruleset} onChange={e => set({ ruleset: e.target.value as Fonte['ruleset'] })}><option value="2024">5.5e (2024)</option><option value="2014">5e (2014)</option></select></label>
         <label className="campo">Ordine<input type="number" value={f.ordine} onChange={e => set({ ordine: Number(e.target.value) })} /></label>
         <label className="campo">URL<input value={f.url || ''} onChange={e => set({ url: e.target.value })} /></label>
         <label className="campo">Livello (avventure)<input value={f.livello || ''} onChange={e => set({ livello: e.target.value })} /></label>
@@ -65,7 +65,7 @@ export default function Fonti() {
           <div className="risultato" key={f.id}>
             <Link className="titolo" to={`/?fonte=${f.id}&ordine=lettura`}>{f.titolo_it || f.titolo}</Link>
             {f.titolo_it && f.titolo_it !== f.titolo && <small> {f.titolo}</small>}
-            <div className="meta">{TIPI_FONTE.find(t => t.id === f.tipo)?.nome} · regole {f.ruleset}{f.livello ? ` · livello ${f.livello}` : ''} · {conteggio(f.id)} voci · <code>{f.id}</code></div>
+            <div className="meta">{TIPI_FONTE.find(t => t.id === f.tipo)?.nome} · {edizione(f.ruleset, true)}{f.livello ? ` · livello ${f.livello}` : ''} · {conteggio(f.id)} voci · <code>{f.id}</code></div>
             {f.note && <div className="estratto">{f.note}</div>}
             {admin && <div className="riga"><button onClick={() => setModifica(f.id)}>Modifica</button><Link className="bottone" to={`/nuova?fonte=${f.id}`}>Aggiungi voce</Link><button onClick={() => elimina(f)}>Elimina</button></div>}
           </div>

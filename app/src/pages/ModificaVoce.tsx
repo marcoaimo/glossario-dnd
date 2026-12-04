@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { aggiornaFacette, useFacette } from '../lib/facette'
 import { messaggio } from '../lib/supabase'
 import { Testo } from '../lib/testo'
-import { CAMPI_INCANTESIMO, CLASSI, SCUOLE, STATI, livello, slug, type Voce } from '../lib/tipi'
+import { CAMPI_INCANTESIMO, CLASSI, SCUOLE, STATI, edizione, livello, slug, type Voce } from '../lib/tipi'
 
 const VUOTA: Voce = {
   id: '', fonte_id: '', tipo: 'regola', titolo: '', titolo_en: '', alias: [], tag: [], testo: '', testo_en: '',
@@ -102,7 +102,7 @@ export default function ModificaVoce() {
         <label className="campo">Fonte *
           <select required value={voce.fonte_id} onChange={e => set({ fonte_id: e.target.value })}>
             <option value="">—</option>
-            {facette?.fonti.map(f => <option key={f.id} value={f.id}>{f.titolo_it || f.titolo}</option>)}
+            {facette?.fonti.map(f => <option key={f.id} value={f.id}>{f.titolo_it || f.titolo} · {edizione(f.ruleset)}</option>)}
           </select>
         </label>
         <label className="campo">Tipo *

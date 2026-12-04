@@ -72,7 +72,7 @@
     x.send(JSON.stringify(args));
   };
 
-  /* filtri: tipo, fonte, stato, tag, padre, livello, scuola, classe, concentrazione, rituale, ordine, solo_titolo
+  /* filtri: ruleset ('2014' = 5e, '2024' = 5.5e), tipo, fonte, stato, tag, padre, livello, scuola, classe, concentrazione, rituale, ordine, solo_titolo
      opzioni: { limite: 30, scarto: 0 } */
   GlossarioClient.prototype.cerca = function (q, filtri, opzioni, cb) {
     if (typeof opzioni === 'function') { cb = opzioni; opzioni = {}; }
@@ -81,7 +81,11 @@
     this.rpc('glossario_cerca', { q: q || '', filtri: filtri || {}, limite: opzioni.limite || 30, scarto: opzioni.scarto || 0 }, cb, false);
   };
   GlossarioClient.prototype.voce = function (id, cb) { this.rpc('glossario_voce', { voce_id: id }, cb, true); };
-  GlossarioClient.prototype.trova = function (nomi, cb) { this.rpc('glossario_trova', { nomi: nomi }, cb, true); };
+  /* edizione facoltativa: '2014' (5e) o '2024' (5.5e), per preferire la voce di quell'edizione */
+  GlossarioClient.prototype.trova = function (nomi, edizione, cb) {
+    if (typeof edizione === 'function') { cb = edizione; edizione = null; }
+    this.rpc('glossario_trova', { nomi: nomi, edizione: edizione || null }, cb, true);
+  };
   GlossarioClient.prototype.facette = function (cb) { this.rpc('glossario_facette', {}, cb, true); };
   GlossarioClient.prototype.lessico = function (ruleset, cb) {
     if (typeof ruleset === 'function') { cb = ruleset; ruleset = null; }

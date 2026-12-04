@@ -64,4 +64,7 @@ aside[class^=riquadro-]{border:1px solid #444;background:#f4f4f4;padding:4px 12p
 .testo figure.immagine{margin:12px 0;text-align:center}.testo figure.immagine img{max-width:100%;height:auto;border:1px solid #ccc;background:#f4f4f4;min-height:40px}
 .testo figure.immagine figcaption{font-size:13px;color:#444;margin-top:4px}.testo figure.immagine-mancante img{display:none}
 .testo figure.immagine-mancante figcaption::before{content:'🖼 '}
+.edizioni{display:flex;margin:10px 0 0;border:1px solid #444}.edizioni button{flex:1;border:0;border-right:1px solid #ccc;min-height:38px;font-size:14px}
+.edizioni button:last-child{border-right:0}.edizioni button.attiva{background:#111;color:#fff}
+.badge.edizione{border-color:#111;font-weight:bold}.edizione-voce{letter-spacing:1px}
 @media(max-width:520px){.griglia,.g3,.categorie{grid-template-columns:1fr 1fr}.dati div{grid-template-columns:105px 1fr}h1{font-size:24px}main{padding:10px}}

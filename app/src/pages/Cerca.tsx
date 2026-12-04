@@ -4,10 +4,11 @@ import { api, type Filtri } from '../lib/api'
 import { messaggio } from '../lib/supabase'
 import { nomeFonte, nomeTipo, useFacette } from '../lib/facette'
 import { Estratto } from '../lib/testo'
-import { CLASSI, SCUOLE, STATI, livello, type Risultato } from '../lib/tipi'
+import { CLASSI, EDIZIONI, SCUOLE, STATI, edizione, livello, type Risultato } from '../lib/tipi'
 
 const PAGINA = 30
-const CHIAVI: (keyof Filtri)[] = ['tipo', 'fonte', 'stato', 'tag', 'padre', 'livello', 'scuola', 'classe', 'concentrazione', 'rituale', 'ordine', 'solo_titolo']
+const PREF_EDIZIONE = 'glossario-edizione'
+const CHIAVI: (keyof Filtri)[] = ['ruleset', 'tipo', 'fonte', 'stato', 'tag', 'padre', 'livello', 'scuola', 'classe', 'concentrazione', 'rituale', 'ordine', 'solo_titolo']
 
 function leggiFiltri(p: URLSearchParams): Filtri {
   const f: Record<string, unknown> = {}
@@ -31,10 +32,23 @@ export default function Cerca() {
   const [errore, setErrore] = useState('')
   const [aperti, setAperti] = useState(false)
   const timer = useRef<number>(0)
-  const attivi = CHIAVI.filter(k => k !== 'ordine' && filtri[k] !== undefined).length
+  const attivi = CHIAVI.filter(k => k !== 'ordine' && k !== 'ruleset' && filtri[k] !== undefined).length
   const vuoto = !q && attivi === 0
 
   useEffect(() => { setTesto(q) }, [q])
+
+  // l'edizione scelta l'ultima volta resta come filtro predefinito, anche tornando su «Cerca»
+  useEffect(() => {
+    let pref = ''
+    try { pref = localStorage.getItem(PREF_EDIZIONE) || '' } catch { /* niente */ }
+    if (pref && !params.has('ruleset')) { const p = new URLSearchParams(params); p.set('ruleset', pref); setParams(p, { replace: true }) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chiave])
+
+  function scegliEdizione(r: string) {
+    try { if (r) localStorage.setItem(PREF_EDIZIONE, r); else localStorage.removeItem(PREF_EDIZIONE) } catch { /* niente */ }
+    imposta({ ruleset: r || undefined })
+  }
 
   useEffect(() => {
     if (vuoto) { setRisultati([]); return }
@@ -80,6 +94,13 @@ export default function Cerca() {
         <button className="primario">Cerca</button>
       </form>
 
+      <div className="edizioni" role="group" aria-label="Edizione delle regole">
+        {[{ id: '', nome: 'Tutte le regole' }, ...EDIZIONI].map(e => (
+          <button key={e.id} type="button" className={(filtri.ruleset || '') === e.id ? 'attiva' : ''} aria-pressed={(filtri.ruleset || '') === e.id}
+            onClick={() => scegliEdizione(e.id)}>{e.nome}</button>
+        ))}
+      </div>
+
       <details className="filtri" open={aperti || attivi > 0} onToggle={e => setAperti((e.target as HTMLDetailsElement).open)}>
         <summary>Filtri{attivi ? ` (${attivi} attivi)` : ''}</summary>
         <div className="griglia">
@@ -92,7 +113,7 @@ export default function Cerca() {
           <label className="campo">Fonte
             <select value={filtri.fonte || ''} onChange={e => imposta({ fonte: e.target.value, padre: undefined })}>
               <option value="">Tutte</option>
-              {facette?.fonti.map(f => <option key={f.id} value={f.id}>{f.titolo_it || f.titolo} ({f.voci})</option>)}
+              {facette?.fonti.filter(f => !filtri.ruleset || f.ruleset === filtri.ruleset).map(f => <option key={f.id} value={f.id}>{f.titolo_it || f.titolo} · {edizione(f.ruleset)} ({f.voci})</option>)}
             </select>
           </label>
           <label className="campo">Tag
@@ -145,10 +166,10 @@ export default function Cerca() {
 
       {vuoto ? (
         <>
-          <p className="conteggio">{facette ? `${facette.totale} voci` : 'Caricamento…'} · scegli un tipo o cerca</p>
+          <p className="conteggio">{facette ? (filtri.ruleset ? `${facette.edizioni?.find(e => e.ruleset === filtri.ruleset)?.voci ?? 0} voci ${edizione(filtri.ruleset, true)} su ${facette.totale}` : `${facette.totale} voci`) : 'Caricamento…'} · scegli un tipo o cerca</p>
           <div className="categorie">
             {facette?.tipi.filter(t => t.voci > 0).map(t => (
-              <button key={t.id} onClick={() => imposta({ tipo: t.id })}><span>{t.plurale}</span><b>{t.voci}</b></button>
+              <button key={t.id} onClick={() => imposta({ tipo: t.id })}><span>{t.plurale}</span>{!filtri.ruleset && <b>{t.voci}</b>}</button>
             ))}
           </div>
         </>
@@ -160,6 +181,7 @@ export default function Cerca() {
             <div className="risultato" key={r.id}>
               <Link to={`/voce/${encodeURIComponent(r.id)}`} className="titolo">{r.titolo}</Link>
               {r.titolo_en && r.titolo_en !== r.titolo && <small> {r.titolo_en}</small>}
+              {r.ruleset && !filtri.ruleset && <span className="badge edizione">{edizione(r.ruleset)}</span>}
               {r.stato !== 'rivista' && <span className="badge">{r.stato === 'estratta' ? 'solo EN' : 'da rivedere'}</span>}
               <div className="meta">
                 {nomeTipo(facette, r.tipo)}

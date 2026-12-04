@@ -7,7 +7,7 @@ function ok<T>(r: { data: T | null; error: unknown }): T {
 }
 
 export interface Filtri {
-  tipo?: string; fonte?: string; stato?: string; tag?: string; padre?: string
+  tipo?: string; fonte?: string; ruleset?: string; stato?: string; tag?: string; padre?: string
   livello?: string; scuola?: string; classe?: string; concentrazione?: boolean; rituale?: boolean
   ordine?: 'rilevanza' | 'alfabetico' | 'lettura'; solo_titolo?: boolean
 }

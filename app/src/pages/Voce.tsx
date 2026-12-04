@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { aggiornaFacette, nomeFonte, nomeTipo, useFacette } from '../lib/facette'
 import { messaggio } from '../lib/supabase'
 import { Testo } from '../lib/testo'
-import { CAMPI_INCANTESIMO, STATI, livello, type VoceDettaglio } from '../lib/tipi'
+import { CAMPI_INCANTESIMO, STATI, edizione, livello, type VoceDettaglio } from '../lib/tipi'
 
 function valore(v: unknown): string {
   if (Array.isArray(v)) return v.join(', ')
@@ -88,7 +88,7 @@ export default function VocePagina() {
   return (
     <article>
       <div className="intestazione-voce">
-        <div className="eyebrow">{v.tipo_nome || nomeTipo(facette, v.tipo)}{v.padre && <> · <Link to={`/voce/${encodeURIComponent(v.padre.id)}`}>{v.padre.titolo}</Link></>}</div>
+        <div className="eyebrow">{v.fonte && <span className="edizione-voce">{edizione(v.fonte.ruleset, true)} · </span>}{v.tipo_nome || nomeTipo(facette, v.tipo)}{v.padre && <> · <Link to={`/voce/${encodeURIComponent(v.padre.id)}`}>{v.padre.titolo}</Link></>}</div>
         <h1>{v.titolo}</h1>
         {v.titolo_en && <div className="muted">{v.titolo_en}</div>}
         {v.stato !== 'rivista' && <span className="badge">{STATI.find(s => s.id === v.stato)?.nome}</span>}

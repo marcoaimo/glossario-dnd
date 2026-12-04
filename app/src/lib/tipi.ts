@@ -60,12 +60,14 @@ export interface Risultato {
   estratto: string
   punteggio: number
   totale: number
+  ruleset: '2014' | '2024'
 }
 
 export interface Facette {
   tipi: { id: string; nome: string; plurale: string; voci: number }[]
   fonti: { id: string; titolo: string; titolo_it: string | null; tipo: string; ruleset: string; voci: number }[]
   tag: { tag: string; voci: number }[]
+  edizioni: { ruleset: '2014' | '2024'; voci: number }[]
   totale: number
 }
 
@@ -98,6 +100,15 @@ export const TIPI_FONTE = [
 export const SCUOLE = ['Abiurazione', 'Ammaliamento', 'Divinazione', 'Evocazione', 'Illusione', 'Invocazione', 'Necromanzia', 'Trasmutazione']
 export const CLASSI = ['Bardo', 'Barbaro', 'Chierico', 'Druido', 'Guerriero', 'Ladro', 'Mago', 'Monaco', 'Paladino', 'Ranger', 'Stregone', 'Warlock']
 export const CAMPI_INCANTESIMO = ['livello', 'scuola', 'tempo', 'gittata', 'componenti', 'durata', 'concentrazione', 'rituale', 'classi']
+
+export const EDIZIONI = [
+  { id: '2014', breve: '5e', nome: '5e (2014)' },
+  { id: '2024', breve: '5.5e', nome: '5.5e (2024)' },
+] as const
+export function edizione(r: string | null | undefined, lunga = false): string {
+  const e = EDIZIONI.find(x => x.id === r)
+  return e ? (lunga ? e.nome : e.breve) : ''
+}
 
 export function livello(l: unknown): string {
   return String(l) === '0' ? 'Trucchetto' : `Livello ${l}`
