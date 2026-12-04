@@ -68,3 +68,21 @@ aside[class^=riquadro-]{border:1px solid #444;background:#f4f4f4;padding:4px 12p
 .edizioni button:last-child{border-right:0}.edizioni button.attiva{background:#111;color:#fff}
 .badge.edizione{border-color:#111;font-weight:bold}.edizione-voce{letter-spacing:1px}
 @media(max-width:520px){.griglia,.g3,.categorie{grid-template-columns:1fr 1fr}.dati div{grid-template-columns:105px 1fr}h1{font-size:24px}main{padding:10px}}
+
+/* indice della fonte */
+.briciole{font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+.sfoglia{display:grid;grid-template-columns:1fr auto 1fr;align-items:start}.sfoglia .al-centro{font-weight:normal;padding:0 6px}
+.filtro-indice{margin:6px 0 4px}
+.titolo-indice{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;margin:18px 0 6px;border-bottom:2px solid #111;padding-bottom:4px}
+.capitolo{border-bottom:1px solid #bbb;padding:2px 0}
+.capitolo>summary,.capitolo.foglia{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:bold;font-size:17px;cursor:pointer;list-style:none}
+.capitolo>summary::-webkit-details-marker{display:none}
+.capitolo>summary::before{content:'▸';width:14px;flex:none;color:#555}.capitolo[open]>summary::before{content:'▾'}
+.capitolo.foglia::before{content:'';width:14px;flex:none}
+.capitolo>summary>:first-child{flex:1}.conta{font-weight:normal;font-size:12px;color:#666;border:1px solid #bbb;padding:0 6px}
+.indice{list-style:none;margin:0 0 8px;padding-left:22px}.indice .indice{padding-left:16px;border-left:1px solid #ddd;margin:2px 0 4px 2px}
+.indice li{padding:5px 0 1px;font-size:15px;line-height:1.35}
+.capitolo>.indice>li{font-size:16px}
+.tipo-voce{font-size:11px;color:#555;border:1px solid #ccc;padding:0 5px;margin-left:6px;white-space:nowrap}
+.sottoindice>summary{cursor:pointer;font-size:13px;color:#444;padding:3px 0;margin-left:2px}
+.indice li.qui>a,.capitolo.qui>summary>a,.capitolo.foglia.qui>a{background:#111;color:#fff;padding:0 4px;text-decoration:none}

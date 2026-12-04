@@ -63,7 +63,7 @@ export default function Fonti() {
         ? <Modulo key={f.id} iniziale={f} nuova={false} chiudi={chiudi} />
         : (
           <div className="risultato" key={f.id}>
-            <Link className="titolo" to={`/?fonte=${f.id}&ordine=lettura`}>{f.titolo_it || f.titolo}</Link>
+            <Link className="titolo" to={`/fonte/${encodeURIComponent(f.id)}`}>{f.titolo_it || f.titolo}</Link>
             {f.titolo_it && f.titolo_it !== f.titolo && <small> {f.titolo}</small>}
             <div className="meta">{TIPI_FONTE.find(t => t.id === f.tipo)?.nome} · {edizione(f.ruleset, true)}{f.livello ? ` · livello ${f.livello}` : ''} · {conteggio(f.id)} voci · <code>{f.id}</code></div>
             {f.note && <div className="estratto">{f.note}</div>}

@@ -175,7 +175,10 @@ export default function Cerca() {
         </>
       ) : (
         <>
-          <p className="conteggio">{carico && !risultati.length ? 'Cerco…' : `${totale} ${totale === 1 ? 'voce' : 'voci'}`}</p>
+          <p className="conteggio riga tra">
+            <span>{carico && !risultati.length ? 'Cerco…' : `${totale} ${totale === 1 ? 'voce' : 'voci'}`}</span>
+            {filtri.fonte && <Link to={`/fonte/${encodeURIComponent(filtri.fonte)}`}>Indice di {nomeFonte(facette, filtri.fonte)} →</Link>}
+          </p>
           {!carico && !risultati.length && <p className="muted">Nessuna voce. Prova a togliere un filtro o a cercare il nome inglese.</p>}
           {risultati.map(r => (
             <div className="risultato" key={r.id}>

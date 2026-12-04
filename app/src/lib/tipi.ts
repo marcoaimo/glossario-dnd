@@ -45,6 +45,19 @@ export interface VoceDettaglio extends Voce {
   citata_da: Rif[]
   precedente: Rif | null
   successiva: Rif | null
+  /** capitoli che contengono la voce, dal più esterno al padre */
+  percorso?: Rif[]
+}
+
+/** Riga dell'indice di una fonte, in ordine di lettura */
+export interface VoceIndice extends Rif {
+  titolo_en: string | null
+  stato: Stato
+  padre_id: string | null
+  livello: number
+  /** false = voce sciolta, fuori dall'albero del manuale */
+  ordinata: boolean
+  figli: number
 }
 
 export interface Risultato {

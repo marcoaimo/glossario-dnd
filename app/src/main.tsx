@@ -8,6 +8,7 @@ import VocePagina from './pages/Voce'
 import ModificaVoce from './pages/ModificaVoce'
 import Storico from './pages/Storico'
 import Fonti from './pages/Fonti'
+import FontePagina from './pages/Fonte'
 import Lessico from './pages/Lessico'
 import Gestione from './pages/Gestione'
 import Accesso from './pages/Accesso'
@@ -49,6 +50,7 @@ function App() {
           <Route path="/voce/:id/storico" element={admin ? <Storico /> : <Navigate to="/" />} />
           <Route path="/nuova" element={admin ? <ModificaVoce /> : <Navigate to="/" />} />
           <Route path="/fonti" element={<Fonti />} />
+          <Route path="/fonte/:id" element={<FontePagina />} />
           <Route path="/lessico" element={<Lessico />} />
           <Route path="/gestione" element={admin ? <Gestione /> : <Navigate to="/" />} />
           <Route path="/account" element={<Account />} />

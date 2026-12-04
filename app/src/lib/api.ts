@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Chiave, Facette, Fonte, Profilo, Revisione, Risultato, Termine, Voce, VoceDettaglio } from './tipi'
+import type { Chiave, Facette, Fonte, Profilo, Revisione, Risultato, Termine, Voce, VoceDettaglio, VoceIndice } from './tipi'
 
 function ok<T>(r: { data: T | null; error: unknown }): T {
   if (r.error) throw r.error
@@ -20,6 +20,12 @@ export const api = {
   },
   async voce(id: string): Promise<VoceDettaglio | null> {
     return ok(await supabase.rpc('glossario_voce', { voce_id: id }))
+  },
+  async indice(fonte: string): Promise<VoceIndice[]> {
+    return ok(await supabase.rpc('glossario_indice', { fonte })) || []
+  },
+  async fonte(id: string): Promise<Fonte | null> {
+    return ok(await supabase.from('fonti').select('*').eq('id', id).maybeSingle())
   },
   async facette(): Promise<Facette> {
     return ok(await supabase.rpc('glossario_facette', {}))

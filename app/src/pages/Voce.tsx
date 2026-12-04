@@ -60,6 +60,19 @@ export function SchedaMostro({ stats }: { stats: Record<string, unknown> }) {
   )
 }
 
+/** Fonte › capitolo › … › padre. La radice che ripete il titolo della fonte (es. «Spelljammer Academy») non si mostra. */
+function Briciole({ v }: { v: VoceDettaglio }) {
+  const titoloFonte = v.fonte ? (v.fonte.titolo_it || v.fonte.titolo) : v.fonte_id
+  const capitoli = (v.percorso ?? (v.padre ? [{ ...v.padre, tipo: 'sezione' }] : []))
+    .filter((p, i) => !(i === 0 && v.fonte && (p.titolo === v.fonte.titolo || p.titolo === v.fonte.titolo_it)))
+  return (
+    <nav className="briciole" aria-label="Posizione nella fonte">
+      <Link to={`/fonte/${encodeURIComponent(v.fonte_id)}?da=${encodeURIComponent(v.id)}`}>{titoloFonte}</Link>
+      {capitoli.map(p => <span key={p.id}> › <Link to={`/voce/${encodeURIComponent(p.id)}`}>{p.titolo}</Link></span>)}
+    </nav>
+  )
+}
+
 export default function VocePagina() {
   const { id = '' } = useParams()
   const { admin } = useAuth()
@@ -88,7 +101,8 @@ export default function VocePagina() {
   return (
     <article>
       <div className="intestazione-voce">
-        <div className="eyebrow">{v.fonte && <span className="edizione-voce">{edizione(v.fonte.ruleset, true)} · </span>}{v.tipo_nome || nomeTipo(facette, v.tipo)}{v.padre && <> · <Link to={`/voce/${encodeURIComponent(v.padre.id)}`}>{v.padre.titolo}</Link></>}</div>
+        <div className="eyebrow">{v.fonte && <span className="edizione-voce">{edizione(v.fonte.ruleset, true)} · </span>}{v.tipo_nome || nomeTipo(facette, v.tipo)}</div>
+        <Briciole v={v} />
         <h1>{v.titolo}</h1>
         {v.titolo_en && <div className="muted">{v.titolo_en}</div>}
         {v.stato !== 'rivista' && <span className="badge">{STATI.find(s => s.id === v.stato)?.nome}</span>}
@@ -105,6 +119,7 @@ export default function VocePagina() {
       {(v.precedente || v.successiva) && (
         <nav className="sfoglia" aria-label="Sezioni">
           {v.precedente ? <Link to={`/voce/${encodeURIComponent(v.precedente.id)}`}>← {v.precedente.titolo}</Link> : <span />}
+          <Link className="al-centro" to={`/fonte/${encodeURIComponent(v.fonte_id)}?da=${encodeURIComponent(v.id)}`}>Indice</Link>
           {v.successiva ? <Link to={`/voce/${encodeURIComponent(v.successiva.id)}`}>{v.successiva.titolo} →</Link> : <span />}
         </nav>
       )}
@@ -126,7 +141,7 @@ export default function VocePagina() {
         </p>
       )}
       <p className="fonte">
-        Fonte: {v.fonte ? (v.fonte.titolo_it || v.fonte.titolo) : nomeFonte(facette, v.fonte_id)}
+        Fonte: <Link to={`/fonte/${encodeURIComponent(v.fonte_id)}`}>{v.fonte ? (v.fonte.titolo_it || v.fonte.titolo) : nomeFonte(facette, v.fonte_id)}</Link>
         {v.pagina && `, p. ${v.pagina}`}
         {v.origine && <> · <a href={v.origine} target="_blank" rel="noreferrer">originale</a></>}
         {' · '}<code>{v.id}</code>

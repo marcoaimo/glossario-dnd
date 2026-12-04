@@ -92,7 +92,8 @@ curl -X POST https://<ref>.supabase.co/rest/v1/rpc/glossario_cerca \
 | Funzione | Parametri | Restituisce |
 |---|---|---|
 | `glossario_cerca` | `q`, `filtri` (`tipo`, `fonte`, `ruleset` 2014·2024, `stato`, `tag`, `padre`, `livello`, `scuola`, `classe`, `concentrazione`, `rituale`, `ordine`: rilevanza·alfabetico·lettura, `solo_titolo`), `limite` ≤ 200, `scarto` | righe con `id`, `titolo`, `titolo_en`, `tipo`, `fonte_id`, `ruleset`, `stato`, `dati`, `estratto`, `punteggio`, `totale` |
-| `glossario_voce` | `voce_id` | la voce completa più `fonte`, `padre`, `figli`, `collegamenti` (riferimenti `[[…]]` già risolti), `citata_da` |
+| `glossario_voce` | `voce_id` | la voce completa più `fonte`, `padre`, `percorso` (capitoli che la contengono), `figli`, `precedente` e `successiva` (ordine di lettura della fonte), `collegamenti` (riferimenti `[[…]]` già risolti), `citata_da` |
+| `glossario_indice` | `fonte` | l'indice della fonte in ordine di lettura: righe con `id`, `titolo`, `titolo_en`, `tipo`, `stato`, `padre_id`, `livello`, `ordinata` (false = voce sciolta, fuori dall'albero), `figli` |
 | `glossario_trova` | `nomi[]`, `edizione` (facoltativa) | mappa nome → voce, cercando per id, titolo, titolo inglese e alias; a parità preferisce l'edizione indicata |
 | `glossario_facette` | — | tipi, fonti, edizioni e tag con i conteggi, per i filtri |
 | `glossario_lessico` | `ruleset_` (`2014`/`2024`, facoltativo) | mappa EN → IT |
@@ -151,7 +152,7 @@ Formato del file: `fonte` (id, titolo, titolo_it, tipo, ruleset, url, livello, e
 - link come normali link Markdown all'URL di D&D Beyond, `[testo](https://www.dndbeyond.com/sources/…#Ancora)` (quelli relativi vengono resi assoluti): se esiste una voce con quella `origine`, l'app apre la voce del glossario, altrimenti la pagina su D&D Beyond in una nuova scheda. Così i link si «accendono» da soli man mano che importi altre pagine;
 - immagini e mappe come `![Mappa 4.1: didascalia](URL dell'immagine)`: lo script le scarica e le carica nel bucket privato `immagini` di Supabase, e nel testo diventano `storage:<fonte>/<file>`. Nell'app le vedono solo gli utenti con un ruolo, con link temporanei; un tocco le apre a dimensione piena. Se un'immagine non si scarica, resta il link originale e lo script lo segnala.
 
-Le sezioni di un manuale o di un'avventura usano `padre_id` e `ordine`: nell'app ogni sezione elenca le sue sottosezioni e ha i comandi per passare alla precedente o alla successiva.
+Le sezioni di un manuale o di un'avventura usano `padre_id` e `ordine`: ogni fonte ha una pagina indice (`#/fonte/<id>`) con capitoli e sezioni come nell'originale, ogni voce mostra il percorso (fonte › capitolo › sezione) e i comandi per passare alla sezione precedente o successiva nell'ordine di lettura, anche tra capitoli diversi. Tra sorelle conta `ordine`, poi il titolo; le voci senza padre e senza `ordine` restano fuori dall'albero e nell'indice compaiono sotto «Altre voci», raggruppate per tipo.
 
 ## Contenuti e riservatezza
 
