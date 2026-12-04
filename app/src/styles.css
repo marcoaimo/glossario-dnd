@@ -55,4 +55,10 @@ fieldset.riquadro legend{font-weight:bold;padding:0 4px}
 .elenco{border-bottom:1px solid #ddd;padding:8px 0}.elenco select{width:auto}
 .tabella{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.tabella th,.tabella td{border-bottom:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}
 .scorri{overflow-x:auto}.aggiungi{margin:8px 0}.aggiungi input{flex:1;min-width:120px}
+aside[class^=riquadro-]{border:1px solid #444;background:#f4f4f4;padding:4px 12px;margin:12px 0;font-size:15px}
+.scheda-mostro{margin-bottom:12px}.scheda-mostro .dati{margin-bottom:8px}
+.caratteristiche{border-collapse:collapse;width:100%;max-width:520px;text-align:center;font-size:14px}
+.caratteristiche th,.caratteristiche td{border:1px solid #777;padding:4px}.caratteristiche th{background:#eee}
+.sfoglia{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #999;border-bottom:1px solid #999;padding:8px 0;margin:16px 0;font-weight:bold}
+.sfoglia a:last-child{text-align:right}
 @media(max-width:520px){.griglia,.g3,.categorie{grid-template-columns:1fr 1fr}.dati div{grid-template-columns:105px 1fr}h1{font-size:24px}main{padding:10px}}

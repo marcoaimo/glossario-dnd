@@ -97,13 +97,14 @@
       .replace(/^\s*\|[\s:|-]+\|\s*$/gm, '')
       .replace(/^\s*\|(.*)\|\s*$/gm, function (m, c) { return c.split('|').map(function (x) { return x.replace(/^\s+|\s+$/g, ''); }).join(' — '); })
       .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/(^|\s)\*([^*]+)\*/g, '$1$2')
-      .replace(/^#+\s+/gm, '').replace(/^>\s?/gm, '')
+      .replace(/^#+\s+/gm, '').replace(/^>\s?/gm, '').replace(/^:::[ \t]*[a-z0-9-]*[ \t]*$/gim, '')
       .replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
   };
 
   /* Markdown essenziale → HTML. collegamenti: la mappa restituita da voce();
      i link diventano <a href="#voce/ID" data-voce="ID">, oppure opzioni.link(id, testo) */
   GlossarioClient.prototype.html = function (md, collegamenti, opzioni) {
+    var self = this;
     collegamenti = collegamenti || {}; opzioni = opzioni || {};
     function inline(s) {
       var segnaposto = [];
@@ -119,6 +120,14 @@
     while (i < righe.length) {
       r = righe[i];
       if (/^\s*$/.test(r)) { i++; continue; }
+      var box = /^:::[ \t]*([a-z0-9-]*)[ \t]*(.*)$/i.exec(r);
+      if (box) {
+        buf = []; i++;
+        while (i < righe.length && !/^:::[ \t]*$/.test(righe[i])) { buf.push(righe[i]); i++; }
+        i++;
+        out.push('<aside class="g-riquadro g-riquadro-' + esc((box[1] || 'riquadro').toLowerCase()) + '">' + (box[2] ? '<p><b>' + inline(box[2]) + '</b></p>' : '') + self.html(buf.join('\n'), collegamenti, opzioni) + '</aside>');
+        continue;
+      }
       if (/^#{1,4}\s/.test(r)) { out.push('<h4>' + inline(r.replace(/^#+\s+/, '')) + '</h4>'); i++; continue; }
       if (/^\s*[-*]\s+/.test(r)) {
         buf = [];
@@ -149,7 +158,7 @@
         out.push('<table>' + buf.join('') + '</table>'); continue;
       }
       buf = [];
-      while (i < righe.length && !/^\s*$/.test(righe[i]) && !/^(#{1,4}\s|\s*[-*]\s+|\s*\d+[.)]\s+|\s*>|\s*\|)/.test(righe[i])) { buf.push(inline(righe[i])); i++; }
+      while (i < righe.length && !/^\s*$/.test(righe[i]) && !/^(#{1,4}\s|\s*[-*]\s+|\s*\d+[.)]\s+|\s*>|\s*\||:::)/.test(righe[i])) { buf.push(inline(righe[i])); i++; }
       out.push('<p>' + buf.join('<br>') + '</p>');
     }
     return out.join('');

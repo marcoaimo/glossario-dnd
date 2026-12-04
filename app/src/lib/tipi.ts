@@ -43,6 +43,8 @@ export interface VoceDettaglio extends Voce {
   figli: Rif[]
   collegamenti: Record<string, Rif>
   citata_da: Rif[]
+  precedente: Rif | null
+  successiva: Rif | null
 }
 
 export interface Risultato {

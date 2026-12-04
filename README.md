@@ -112,11 +112,20 @@ Tutte accettano anche `chiave`; un utente loggato non ne ha bisogno.
 - **termini**: il lessico EN → IT che la traduzione automatica usa per tenere gli stessi nomi; `verificato` indica i termini controllati sul manuale italiano.
 - **tipi**: condizione, regola, azione, incantesimo, mostro, oggetto, classe, sezione…; se ne possono aggiungere.
 
-## Pipeline di importazione
+## Importare manuali e avventure
 
-Ogni fonte da caricare si prepara come file JSON in `inbox/<fonte>.json` (cartella esclusa da git), con `fonte`, `termini` facoltativi e `voci` nel formato della tabella `voci`. Lo prepara la skill *glossario-importa-link* di Claude partendo da un link di D&D Beyond, oppure la pipeline descritta in `FORMATO.md` nel progetto Glossario.
+Il flusso parte da un link di D&D Beyond:
 
-Per caricarlo serve la service key, che resta solo sul Mac in `.env.importa` (escluso da git):
+1. **In Claude**, con la skill *glossario-importa-link* e la cartella del progetto collegata, incolli il link e chiedi di importarlo. Claude legge la pagina dal browser integrato (una pagina alla volta, con la tua sessione), la divide in voci (sezioni, statblock), la traduce usando il lessico in `inbox/lessico.json` e scrive `inbox/<fonte>.json`. Poi lo controlla con `--prova`.
+2. **Sul Mac** lanci l'import, che richiede la service key:
+
+```bash
+node tools/importa.mjs inbox/p13.json --prova   # controlla il file, senza rete e senza scrivere
+node tools/importa.mjs inbox/p13.json           # carica fonte, termini nuovi e voci
+node tools/importa.mjs --lessico                # aggiorna solo inbox/lessico.json
+```
+
+La service key resta solo sul Mac, in `.env.importa` (escluso da git):
 
 ```bash
 # .env.importa
@@ -124,12 +133,21 @@ SUPABASE_URL=https://<ref>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=...        # Project Settings → API Keys → secret / service_role
 ```
 
-```bash
-node tools/importa.mjs inbox/p13.json --prova   # controlla il file senza scrivere
-node tools/importa.mjs inbox/p13.json           # crea o aggiorna fonte, termini nuovi e voci
-```
+Cosa fa lo script (nessuna dipendenza, basta Node 20):
 
-Lo script aggiunge solo i termini che non esistono già e passa le voci da `glossario_importa`: le voci con stato `rivista` restano protette, a meno di `--sovrascrivi-riviste`. Nessuna dipendenza, basta Node 20.
+- **Controlli prima di scrivere:** id e tipi validi, `fonte_id` coerente, padri esistenti (nel file o già nel database) e senza cicli. I collegamenti `[[…]]` non risolti generano solo un avviso, e nell'app appaiono tratteggiati. Se c'è un errore non scrive niente.
+- **Fonte:** la crea se non esiste; una fonte già presente non viene toccata, così le correzioni fatte nell'app restano.
+- **Termini:** aggiunge solo quelli nuovi; i termini esistenti, anche già verificati, restano come sono.
+- **Voci:** le passa da `glossario_importa` a blocchi, padri prima dei figli. Le voci con stato `rivista` restano protette, a meno di `--sovrascrivi-riviste`.
+- **Lessico:** alla fine salva il lessico aggiornato in `inbox/lessico.json`, così la traduzione successiva usa anche i termini appena aggiunti.
+
+Formato del file: `fonte` (id, titolo, titolo_it, tipo, ruleset, url, livello, estratta_il, note, ordine), `termini` facoltativi (en, it, categoria, ruleset, verificato, mantieni, note) e `voci` con gli stessi campi della tabella `voci`. Nel testo delle voci, oltre al Markdown normale:
+
+- `:::sidebar Titolo` … `:::` per i riquadri laterali (anche `:::nota`, `:::avviso`…; il tipo diventa la classe CSS);
+- `> 📊 Statblock: [[p13.prisoner-13|Nome]]` per richiamare lo statblock di un mostro, che ha i numeri in `dati.stats` (`ac`, `hp`, `hp_dice`, `speed`, `abilities` str…cha, `cr`, `xp`, `pb`) e nell'app si vede come scheda;
+- `> 🗺️ Mappa 4.1: …` al posto delle mappe.
+
+Le sezioni di un manuale o di un'avventura usano `padre_id` e `ordine`: nell'app ogni sezione elenca le sue sottosezioni e ha i comandi per passare alla precedente o alla successiva.
 
 ## Contenuti e riservatezza
 

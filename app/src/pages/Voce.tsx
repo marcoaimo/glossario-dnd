@@ -27,10 +27,37 @@ export function righeDati(v: { tipo: string; dati: Record<string, unknown> }): [
   }
   for (const [k, x] of Object.entries(d)) {
     if (v.tipo === 'incantesimo' && CAMPI_INCANTESIMO.includes(k)) continue
+    if (v.tipo === 'mostro' && k === 'stats') continue
     if (x === '' || x === null || x === undefined) continue
     out.push([k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' '), valore(x)])
   }
   return out
+}
+
+const CARATTERISTICHE: [string, string][] = [['str', 'FOR'], ['dex', 'DES'], ['con', 'COS'], ['int', 'INT'], ['wis', 'SAG'], ['cha', 'CAR']]
+const modificatore = (n: number) => { const m = Math.floor((n - 10) / 2); return m >= 0 ? `+${m}` : `−${-m}` }
+
+/** Scheda del mostro da dati.stats: { ac, hp, hp_dice, speed?, abilities: { str…cha }, cr, xp, pb } */
+export function SchedaMostro({ stats }: { stats: Record<string, unknown> }) {
+  const ab = (stats.abilities || {}) as Record<string, number>
+  const riga = (etichetta: string, valore: unknown) => valore === undefined || valore === null || valore === '' ? null : <div><dt>{etichetta}</dt><dd>{String(valore)}</dd></div>
+  const gs = stats.cr !== undefined ? `${stats.cr}${stats.xp ? ` (${Number(stats.xp).toLocaleString('it-IT')} PE)` : ''}${stats.pb ? ` · bonus di competenza +${stats.pb}` : ''}` : undefined
+  return (
+    <div className="scheda-mostro">
+      <dl className="dati">
+        {riga('Classe Armatura', stats.ac)}
+        {riga('Punti ferita', stats.hp !== undefined ? `${stats.hp}${stats.hp_dice ? ` (${stats.hp_dice})` : ''}` : undefined)}
+        {riga('Velocità', stats.speed)}
+        {riga('Sfida', gs)}
+      </dl>
+      {Object.keys(ab).length > 0 && (
+        <table className="caratteristiche"><tbody>
+          <tr>{CARATTERISTICHE.map(([k, n]) => <th key={k}>{n}</th>)}</tr>
+          <tr>{CARATTERISTICHE.map(([k]) => <td key={k}>{ab[k] ?? '—'}{typeof ab[k] === 'number' && <small> ({modificatore(ab[k])})</small>}</td>)}</tr>
+        </tbody></table>
+      )}
+    </div>
+  )
 }
 
 export default function VocePagina() {
@@ -66,6 +93,7 @@ export default function VocePagina() {
         {v.titolo_en && <div className="muted">{v.titolo_en}</div>}
         {v.stato !== 'rivista' && <span className="badge">{STATI.find(s => s.id === v.stato)?.nome}</span>}
       </div>
+      {v.tipo === 'mostro' && typeof v.dati?.stats === 'object' && v.dati.stats !== null && <SchedaMostro stats={v.dati.stats as Record<string, unknown>} />}
       {dati.length > 0 && <dl className="dati">{dati.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>}
       {v.testo ? <Testo md={v.testo} collegamenti={v.collegamenti} /> : <p className="muted">Testo italiano non ancora disponibile.</p>}
       {v.testo_en && (
@@ -73,6 +101,12 @@ export default function VocePagina() {
           <summary>Testo originale (EN)</summary>
           <Testo md={v.testo_en} collegamenti={v.collegamenti} />
         </details>
+      )}
+      {(v.precedente || v.successiva) && (
+        <nav className="sfoglia" aria-label="Sezioni">
+          {v.precedente ? <Link to={`/voce/${encodeURIComponent(v.precedente.id)}`}>← {v.precedente.titolo}</Link> : <span />}
+          {v.successiva ? <Link to={`/voce/${encodeURIComponent(v.successiva.id)}`}>{v.successiva.titolo} →</Link> : <span />}
+        </nav>
       )}
       {v.figli.length > 0 && (
         <section className="correlate"><h3>Contenuto</h3>
