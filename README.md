@@ -114,7 +114,22 @@ Tutte accettano anche `chiave`; un utente loggato non ne ha bisogno.
 
 ## Pipeline di importazione
 
-La pipeline descritta nel documento `FORMATO.md` del progetto Glossario (estrazione da D&D Beyond → Markdown → traduzione con il lessico) ora scrive direttamente nel database con la service key, passando da `glossario_importa`. Le voci con stato `rivista` restano protette. La service key resta solo sul tuo Mac, mai nell'app né negli strumenti.
+Ogni fonte da caricare si prepara come file JSON in `inbox/<fonte>.json` (cartella esclusa da git), con `fonte`, `termini` facoltativi e `voci` nel formato della tabella `voci`. Lo prepara la skill *glossario-importa-link* di Claude partendo da un link di D&D Beyond, oppure la pipeline descritta in `FORMATO.md` nel progetto Glossario.
+
+Per caricarlo serve la service key, che resta solo sul Mac in `.env.importa` (escluso da git):
+
+```bash
+# .env.importa
+SUPABASE_URL=https://<ref>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=...        # Project Settings → API Keys → secret / service_role
+```
+
+```bash
+node tools/importa.mjs inbox/p13.json --prova   # controlla il file senza scrivere
+node tools/importa.mjs inbox/p13.json           # crea o aggiorna fonte, termini nuovi e voci
+```
+
+Lo script aggiunge solo i termini che non esistono già e passa le voci da `glossario_importa`: le voci con stato `rivista` restano protette, a meno di `--sovrascrivi-riviste`. Nessuna dipendenza, basta Node 20.
 
 ## Contenuti e riservatezza
 
