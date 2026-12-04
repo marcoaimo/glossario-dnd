@@ -91,10 +91,10 @@ curl -X POST https://<ref>.supabase.co/rest/v1/rpc/glossario_cerca \
 
 | Funzione | Parametri | Restituisce |
 |---|---|---|
-| `glossario_cerca` | `q`, `filtri` (`tipo`, `fonte`, `stato`, `tag`, `padre`, `livello`, `scuola`, `classe`, `concentrazione`, `rituale`, `ordine`: rilevanza·alfabetico·lettura, `solo_titolo`), `limite` ≤ 200, `scarto` | righe con `id`, `titolo`, `titolo_en`, `tipo`, `fonte_id`, `stato`, `dati`, `estratto`, `punteggio`, `totale` |
+| `glossario_cerca` | `q`, `filtri` (`tipo`, `fonte`, `ruleset` 2014·2024, `stato`, `tag`, `padre`, `livello`, `scuola`, `classe`, `concentrazione`, `rituale`, `ordine`: rilevanza·alfabetico·lettura, `solo_titolo`), `limite` ≤ 200, `scarto` | righe con `id`, `titolo`, `titolo_en`, `tipo`, `fonte_id`, `ruleset`, `stato`, `dati`, `estratto`, `punteggio`, `totale` |
 | `glossario_voce` | `voce_id` | la voce completa più `fonte`, `padre`, `figli`, `collegamenti` (riferimenti `[[…]]` già risolti), `citata_da` |
-| `glossario_trova` | `nomi[]` | mappa nome → voce, cercando per id, titolo, titolo inglese e alias |
-| `glossario_facette` | — | tipi, fonti e tag con i conteggi, per i filtri |
+| `glossario_trova` | `nomi[]`, `edizione` (facoltativa) | mappa nome → voce, cercando per id, titolo, titolo inglese e alias; a parità preferisce l'edizione indicata |
+| `glossario_facette` | — | tipi, fonti, edizioni e tag con i conteggi, per i filtri |
 | `glossario_lessico` | `ruleset_` (`2014`/`2024`, facoltativo) | mappa EN → IT |
 | `glossario_importa` | `voci` (array JSON), `sovrascrivi_riviste` | solo admin o service key: inserisce o aggiorna in blocco |
 
@@ -102,7 +102,10 @@ Tutte accettano anche `chiave`; un utente loggato non ne ha bisogno.
 
 ## Il modello dei dati
 
-- **fonti**: un manuale, un'avventura, l'SRD, le tue note. `id` corto e minuscolo (`srd521`, `phb24`, `p13`) e `ruleset` 2014/2024.
+- **fonti**: un manuale, un'avventura, l'SRD, le tue note. `id` corto e minuscolo (`srd51`, `srd521`, `phb24`, `p13`) e `ruleset`: `2014` per le regole 5e, `2024` per le 5.5e. L'edizione della fonte vale per tutte le sue voci:
+  - nell'app c'è il filtro «5e (2014) · 5.5e (2024)», che resta come scelta predefinita, e ogni risultato porta il suo bollino;
+  - i collegamenti `[[Nome]]` e i link a D&D Beyond si risolvono prima nella stessa edizione della voce che li contiene (Prisoner 13, che è 2014, apre il Prono dell'SRD 5.1);
+  - un link a D&D Beyond senza una voce con la stessa `origine` si risolve per nome inglese (`…/monsters/17045-veteran` → la voce con `titolo_en` «Veteran»), per mostri, incantesimi, oggetti magici, talenti, background, classi e specie.
 - **voci**: tutto ciò che si consulta: condizioni, regole, incantesimi, mostri, oggetti, sezioni di un'avventura. `id` = `<fonte>.<slug>`.
   - `testo` (italiano) e `testo_en` (originale) in Markdown. Collegamenti con `[[srd521.prono]]`, `[[srd521.prono|a terra]]` o `[[Prono]]`.
   - `stato`: `estratta` (solo inglese) → `tradotta` (automatica) → `rivista` (controllata da te). Le voci riviste non vengono sovrascritte dagli import se non lo chiedi.
@@ -152,4 +155,11 @@ Le sezioni di un manuale o di un'avventura usano `padre_id` e `ordine`: nell'app
 
 ## Contenuti e riservatezza
 
-Le voci iniziali sono sintesi in italiano del System Reference Document 5.2.1 di Wizards of the Coast LLC (https://www.dndbeyond.com/srd), con licenza CC BY 4.0. Il materiale dei manuali acquistati vive solo nel database, accessibile a te e ai giocatori che abiliti. Questo repository contiene schema, codice e dati SRD, quindi può restare pubblico; meglio però tenerlo privato. Contenuto non ufficiale, non approvato né sponsorizzato da Wizards of the Coast.
+Le regole base sono il testo ufficiale italiano dei System Reference Document di Wizards of the Coast LLC, con licenza CC BY 4.0 (attribuzione completa nella nota di ciascuna fonte):
+
+- **SRD 5.1** (regole 2014, fonte `srd51`): https://dnd.wizards.com/it/resources/systems-reference-document. Il PDF italiano non contiene le condizioni prono, spaventato, stordito e trattenuto: nel glossario sono tradotte dall'SRD 5.1 inglese e restano «da rivedere».
+- **SRD 5.2.1** (regole 2024, fonte `srd521`): https://www.dndbeyond.com/srd. Le voci del vecchio glossario sintetico hanno lo stesso id; la sintesi resta in `dati.sintesi`.
+
+I file da importare (`inbox/srd51.json`, `inbox/srd521.json`) si generano dai PDF ufficiali; i nomi inglesi di mostri, incantesimi e oggetti magici sono abbinati con i dati aperti di [5e-database](https://github.com/5e-bits/5e-database) (licenza MIT) e finiscono anche nel lessico.
+
+Il materiale dei manuali acquistati vive solo nel database, accessibile a te e ai giocatori che abiliti. Questo repository contiene schema, codice e dati SRD, quindi può restare pubblico; meglio però tenerlo privato. Contenuto non ufficiale, non approvato né sponsorizzato da Wizards of the Coast.

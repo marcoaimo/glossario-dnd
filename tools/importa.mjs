@@ -137,6 +137,7 @@ if (!Array.isArray(voci) || !voci.length) errori.push("il file non contiene voci
 
 const ids = new Set();
 const titoli = new Set();
+const conFigli = new Set(voci.map((v) => v.padre_id).filter(Boolean)); // i capitoli possono essere solo un indice
 for (const v of voci) {
   const dove = v.id || `(voce senza id: ${v.titolo})`;
   if (!v.id || !ID_VOCE.test(v.id)) errori.push(`${dove}: id non valido (atteso <fonte>.<slug> in minuscolo)`);
@@ -148,7 +149,7 @@ for (const v of voci) {
   if (!v.titolo) errori.push(`${dove}: manca il titolo`);
   if (!TIPI_VOCE.includes(v.tipo)) errori.push(`${dove}: tipo "${v.tipo}" non valido`);
   if (!STATI.includes(v.stato ?? "tradotta")) errori.push(`${dove}: stato "${v.stato}" non valido`);
-  if ((v.stato ?? "tradotta") !== "estratta" && !v.testo) avvisi.push(`${dove}: stato "${v.stato ?? "tradotta"}" ma testo italiano vuoto`);
+  if ((v.stato ?? "tradotta") !== "estratta" && !v.testo && !conFigli.has(v.id)) avvisi.push(`${dove}: stato "${v.stato ?? "tradotta"}" ma testo italiano vuoto`);
   if (v.stato === "estratta" && !v.testo_en) avvisi.push(`${dove}: stato "estratta" ma testo_en vuoto`);
   if (v.ordine != null && !Number.isInteger(v.ordine)) errori.push(`${dove}: ordine deve essere un intero`);
   if (v.dati != null && (typeof v.dati !== "object" || Array.isArray(v.dati))) errori.push(`${dove}: dati deve essere un oggetto`);
