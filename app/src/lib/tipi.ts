@@ -1,0 +1,106 @@
+export type Stato = 'estratta' | 'tradotta' | 'rivista'
+export type Ruolo = 'admin' | 'lettore' | null
+
+export interface Rif { id: string; titolo: string; tipo: string }
+
+export interface Fonte {
+  id: string
+  titolo: string
+  titolo_it: string | null
+  tipo: 'rulebook' | 'supplement' | 'adventure' | 'srd' | 'homebrew' | 'note'
+  ruleset: '2014' | '2024'
+  url: string | null
+  livello: string | null
+  estratta_il: string | null
+  note: string | null
+  ordine: number
+}
+
+export interface Voce {
+  id: string
+  fonte_id: string
+  tipo: string
+  titolo: string
+  titolo_en: string | null
+  alias: string[]
+  tag: string[]
+  testo: string
+  testo_en: string | null
+  stato: Stato
+  padre_id: string | null
+  ordine: number | null
+  pagina: string | null
+  origine: string | null
+  dati: Record<string, unknown>
+  creata_il?: string
+  aggiornata_il?: string
+}
+
+export interface VoceDettaglio extends Voce {
+  fonte: Fonte | null
+  tipo_nome: string | null
+  padre: { id: string; titolo: string } | null
+  figli: Rif[]
+  collegamenti: Record<string, Rif>
+  citata_da: Rif[]
+}
+
+export interface Risultato {
+  id: string
+  titolo: string
+  titolo_en: string | null
+  tipo: string
+  fonte_id: string
+  stato: Stato
+  padre_id: string | null
+  ordine: number | null
+  dati: Record<string, unknown>
+  estratto: string
+  punteggio: number
+  totale: number
+}
+
+export interface Facette {
+  tipi: { id: string; nome: string; plurale: string; voci: number }[]
+  fonti: { id: string; titolo: string; titolo_it: string | null; tipo: string; ruleset: string; voci: number }[]
+  tag: { tag: string; voci: number }[]
+  totale: number
+}
+
+export interface Termine {
+  id: number
+  en: string
+  it: string
+  categoria: string | null
+  ruleset: '2014' | '2024' | null
+  verificato: boolean
+  mantieni: boolean
+  note: string | null
+}
+
+export interface Profilo { user_id: string; email: string | null; nome: string | null; ruolo: Ruolo; creato_il: string }
+
+export interface Chiave { id: string; nome: string; prefisso: string; creata_il: string; revocata_il: string | null; ultimo_uso: string | null }
+
+export interface Revisione { id: number; voce_id: string; operazione: 'modifica' | 'eliminazione'; prima: Voce; modificata_il: string; modificata_da: string | null }
+
+export const STATI: { id: Stato; nome: string }[] = [
+  { id: 'estratta', nome: 'Solo inglese' },
+  { id: 'tradotta', nome: 'Tradotta, da rivedere' },
+  { id: 'rivista', nome: 'Rivista' },
+]
+export const TIPI_FONTE = [
+  { id: 'rulebook', nome: 'Manuale' }, { id: 'supplement', nome: 'Supplemento' }, { id: 'adventure', nome: 'Avventura' },
+  { id: 'srd', nome: 'SRD' }, { id: 'homebrew', nome: 'Homebrew' }, { id: 'note', nome: 'Note' },
+]
+export const SCUOLE = ['Abiurazione', 'Ammaliamento', 'Divinazione', 'Evocazione', 'Illusione', 'Invocazione', 'Necromanzia', 'Trasmutazione']
+export const CLASSI = ['Bardo', 'Barbaro', 'Chierico', 'Druido', 'Guerriero', 'Ladro', 'Mago', 'Monaco', 'Paladino', 'Ranger', 'Stregone', 'Warlock']
+export const CAMPI_INCANTESIMO = ['livello', 'scuola', 'tempo', 'gittata', 'componenti', 'durata', 'concentrazione', 'rituale', 'classi']
+
+export function livello(l: unknown): string {
+  return String(l) === '0' ? 'Trucchetto' : `Livello ${l}`
+}
+
+export function slug(s: string): string {
+  return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}

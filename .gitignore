@@ -1,0 +1,12 @@
+node_modules/
+app/dist/
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+# materiale dei manuali della pipeline: mai nel repository
+inbox/
+content/
+*.service-key
+.DS_Store

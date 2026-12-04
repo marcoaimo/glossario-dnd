@@ -1,0 +1,97 @@
+import { supabase } from './supabase'
+import type { Chiave, Facette, Fonte, Profilo, Revisione, Risultato, Termine, Voce, VoceDettaglio } from './tipi'
+
+function ok<T>(r: { data: T | null; error: unknown }): T {
+  if (r.error) throw r.error
+  return r.data as T
+}
+
+export interface Filtri {
+  tipo?: string; fonte?: string; stato?: string; tag?: string; padre?: string
+  livello?: string; scuola?: string; classe?: string; concentrazione?: boolean; rituale?: boolean
+  ordine?: 'rilevanza' | 'alfabetico' | 'lettura'; solo_titolo?: boolean
+}
+
+export const api = {
+  async cerca(q: string, filtri: Filtri, limite = 30, scarto = 0): Promise<Risultato[]> {
+    const f: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(filtri)) if (v !== undefined && v !== '' && v !== false) f[k] = v
+    return ok(await supabase.rpc('glossario_cerca', { q, filtri: f, limite, scarto })) || []
+  },
+  async voce(id: string): Promise<VoceDettaglio | null> {
+    return ok(await supabase.rpc('glossario_voce', { voce_id: id }))
+  },
+  async facette(): Promise<Facette> {
+    return ok(await supabase.rpc('glossario_facette', {}))
+  },
+  async salvaVoce(v: Voce, nuova: boolean): Promise<void> {
+    const { creata_il: _c, aggiornata_il: _a, ...riga } = v
+    void _c; void _a
+    if (nuova) ok(await supabase.from('voci').insert(riga))
+    else ok(await supabase.from('voci').update(riga).eq('id', v.id))
+  },
+  async rinominaVoce(vecchio: string, nuovo: string): Promise<void> {
+    ok(await supabase.from('voci').update({ id: nuovo }).eq('id', vecchio))
+  },
+  async eliminaVoce(id: string): Promise<void> {
+    ok(await supabase.from('voci').delete().eq('id', id))
+  },
+  async revisioni(id: string): Promise<Revisione[]> {
+    return ok(await supabase.from('voci_revisioni').select('*').eq('voce_id', id).order('modificata_il', { ascending: false }).limit(50)) || []
+  },
+  async ripristina(revisione: number): Promise<string> {
+    return ok(await supabase.rpc('glossario_ripristina', { revisione_id: revisione }))
+  },
+  async fonti(): Promise<Fonte[]> {
+    return ok(await supabase.from('fonti').select('*').order('ordine').order('titolo')) || []
+  },
+  async salvaFonte(f: Fonte, nuova: boolean): Promise<void> {
+    if (nuova) ok(await supabase.from('fonti').insert(f))
+    else ok(await supabase.from('fonti').update(f).eq('id', f.id))
+  },
+  async eliminaFonte(id: string): Promise<void> {
+    ok(await supabase.from('fonti').delete().eq('id', id))
+  },
+  async termini(q: string): Promise<Termine[]> {
+    let r = supabase.from('termini').select('*').order('en').limit(300)
+    if (q) r = r.or(`en.ilike.%${q.replace(/[%,()]/g, '')}%,it.ilike.%${q.replace(/[%,()]/g, '')}%`)
+    return ok(await r) || []
+  },
+  async salvaTermine(t: Partial<Termine>): Promise<void> {
+    if (t.id) { const { id, ...resto } = t; ok(await supabase.from('termini').update(resto).eq('id', id)) }
+    else ok(await supabase.from('termini').insert(t))
+  },
+  async eliminaTermine(id: number): Promise<void> {
+    ok(await supabase.from('termini').delete().eq('id', id))
+  },
+  async profili(): Promise<Profilo[]> {
+    return ok(await supabase.from('profili').select('*').order('creato_il')) || []
+  },
+  async mioProfilo(userId: string): Promise<Profilo | null> {
+    return ok(await supabase.from('profili').select('*').eq('user_id', userId).maybeSingle())
+  },
+  async impostaRuolo(userId: string, ruolo: Profilo['ruolo']): Promise<void> {
+    ok(await supabase.from('profili').update({ ruolo }).eq('user_id', userId))
+  },
+  async chiavi(): Promise<Chiave[]> {
+    return ok(await supabase.from('chiavi_strumenti').select('id,nome,prefisso,creata_il,revocata_il,ultimo_uso').order('creata_il', { ascending: false })) || []
+  },
+  async creaChiave(nome: string): Promise<string> {
+    return ok(await supabase.rpc('glossario_crea_chiave', { nome }))
+  },
+  async revocaChiave(id: string): Promise<void> {
+    ok(await supabase.from('chiavi_strumenti').update({ revocata_il: new Date().toISOString() }).eq('id', id))
+  },
+  async importa(voci: unknown[], sovrascrivi: boolean): Promise<{ nuove: number; aggiornate: number; saltate: number }> {
+    return ok(await supabase.rpc('glossario_importa', { voci, sovrascrivi_riviste: sovrascrivi }))
+  },
+  async esporta(fonte: string): Promise<Voce[]> {
+    const out: Voce[] = []
+    for (let da = 0; ; da += 1000) {
+      const pag: Voce[] = ok(await supabase.from('voci').select('id,fonte_id,tipo,titolo,titolo_en,alias,tag,testo,testo_en,stato,padre_id,ordine,pagina,origine,dati')
+        .eq('fonte_id', fonte).order('id').range(da, da + 999)) || []
+      out.push(...pag)
+      if (pag.length < 1000) return out
+    }
+  },
+}
