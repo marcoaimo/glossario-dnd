@@ -22,6 +22,13 @@
  * Dopo ogni import riuscito aggiorna inbox/lessico.json, che la skill usa per tradurre
  * con la terminologia del database.
  *
+ * Link e immagini nel testo delle voci:
+ *   [testo](https://www.dndbeyond.com/...)  resta un link: l'app lo apre come voce del glossario
+ *                                           se esiste una voce con quella "origine", altrimenti su D&D Beyond.
+ *                                           I link relativi (/sources/...) diventano assoluti.
+ *   ![didascalia](https://...immagine)      l'immagine viene scaricata e caricata nel bucket privato
+ *                                           "immagini" di Supabase; nel testo diventa storage:<fonte>/<file>.
+ *
  * Nessuna dipendenza: serve solo Node 20 o successivo.
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -53,6 +60,9 @@ const CAMPI_VOCE = ["id", "fonte_id", "tipo", "titolo", "titolo_en", "alias", "t
 const CAMPI_FONTE = ["id", "titolo", "titolo_it", "tipo", "ruleset", "url", "livello", "estratta_il", "note", "ordine"];
 const CAMPI_TERMINE = ["en", "it", "categoria", "ruleset", "verificato", "mantieni", "note"];
 const LINK = /\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
+const IMMAGINE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g;
+const LINK_RELATIVO = /(\]\()(\/(?:sources|spells|monsters|magic-items|equipment|feats|backgrounds|classes|species|races|compendium|attachments)[^)\s]*)\)/g;
+const BUCKET = "immagini";
 
 // --- credenziali e API ------------------------------------------------------------
 const envFile = join(ROOT, ".env.importa");
@@ -106,6 +116,8 @@ if (soloLessico) {
 // --- lettura e controlli ------------------------------------------------------------
 const dati = JSON.parse(readFileSync(resolve(process.cwd(), file), "utf8"));
 const { fonte, termini = [], voci = [] } = dati;
+for (const v of voci) for (const campo of ["testo", "testo_en"])
+  if (typeof v[campo] === "string") v[campo] = v[campo].replace(LINK_RELATIVO, "$1https://www.dndbeyond.com$2)");
 const errori = [];
 const avvisi = [];
 const scarta = (obj, campi, dove) => {
@@ -177,6 +189,11 @@ if (errori.length) {
   process.exit(1);
 }
 
+const urlImmagini = [...new Set(voci.flatMap((v) => [...`${v.testo ?? ""}\n${v.testo_en ?? ""}`.matchAll(IMMAGINE)].map((m) => m[2])))];
+const nLink = voci.reduce((n, v) => n + (`${v.testo ?? ""}`.match(/\]\(https?:\/\/(www\.)?dndbeyond\.com\//g) ?? []).length, 0);
+if (urlImmagini.length || nLink) console.log(`  ${urlImmagini.length} immagini da caricare · ${nLink} link a D&D Beyond nel testo italiano`);
+for (const v of voci) if (v.origine && !/^https?:\/\//.test(v.origine)) avvisi.push(`${v.id}: origine "${v.origine}" non è un URL assoluto`);
+
 if (prova) {
   if (padriEsterni.length) console.log(`? padri da trovare nel database: ${padriEsterni.join(", ")}`);
   if (linkEsterni.length) console.log(`? collegamenti da trovare nel database: ${linkEsterni.join(", ")}`);
@@ -221,7 +238,44 @@ if (termini.length) {
   console.log(`✔ termini: ${nuovi.length} nuovi, ${termini.length - nuovi.length} già presenti`);
 }
 
-// --- 3. voci, a blocchi, padri prima dei figli (le "rivista" restano protette) --------
+// --- 3. immagini: scaricate e caricate nel bucket, riferimenti riscritti ---------------
+if (urlImmagini.length) {
+  const { createHash } = await import("node:crypto");
+  const EST = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg", "image/avif": "avif" };
+  const esistenti = new Set();
+  try {
+    const r = await fetch(`${URL_}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers, body: JSON.stringify({ prefix: `${fonte.id}/`, limit: 10000 }) });
+    if (r.ok) for (const o of await r.json()) esistenti.add(o.name.replace(/^.*\//, ""));
+  } catch { /* elenco non disponibile: carica comunque */ }
+  const mappa = new Map();
+  let caricate = 0, gia = 0;
+  for (const url of urlImmagini) {
+    const base = createHash("sha1").update(url).digest("hex").slice(0, 16);
+    const gi = [...esistenti].find((n) => n.startsWith(base + "."));
+    if (gi) { mappa.set(url, `storage:${fonte.id}/${gi}`); gia++; continue; }
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh) glossario-dnd/1.0", Accept: "image/*" } });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const tipo = (r.headers.get("content-type") ?? "").split(";")[0].trim();
+      if (!tipo.startsWith("image/")) throw new Error(`non è un'immagine (${tipo || "tipo sconosciuto"})`);
+      const est = EST[tipo] ?? (url.match(/\.(jpe?g|png|webp|gif|svg|avif)(\?|$)/i)?.[1].toLowerCase().replace("jpeg", "jpg") ?? "img");
+      const percorso = `${fonte.id}/${base}.${est}`;
+      const su = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${percorso}`, {
+        method: "POST", headers: { ...headers, "Content-Type": tipo, "x-upsert": "true", "cache-control": "max-age=31536000" },
+        body: Buffer.from(await r.arrayBuffer()),
+      });
+      if (!su.ok) throw new Error(`caricamento: ${su.status} ${await su.text()}`);
+      mappa.set(url, `storage:${percorso}`); caricate++;
+    } catch (e) {
+      console.warn(`! immagine non importata, resta il link originale: ${url} (${e.message})`);
+    }
+  }
+  for (const v of voci) for (const campo of ["testo", "testo_en"])
+    if (typeof v[campo] === "string") v[campo] = v[campo].replace(IMMAGINE, (m, alt, url) => mappa.has(url) ? `![${alt}](${mappa.get(url)})` : m);
+  console.log(`✔ immagini: ${caricate} caricate, ${gia} già presenti, ${urlImmagini.length - caricate - gia} non riuscite`);
+}
+
+// --- 4. voci, a blocchi, padri prima dei figli (le "rivista" restano protette) --------
 const profondita = (v) => { let n = 0; for (let p = v.padre_id; p && padreDi.has(p); p = padreDi.get(p)) n++; return n; };
 const ordinate = voci.map((v) => scarta(v, CAMPI_VOCE, v.id)).sort((a, b) => profondita(a) - profondita(b));
 const tot = { nuove: 0, aggiornate: 0, saltate: 0 };

@@ -13,7 +13,7 @@ Il tuo materiale di D&D tradotto in italiano, in un database su Supabase. Lo leg
 ```
 
 - `supabase/migrations/` — schema, permessi e funzioni di ricerca/API
-- `supabase/seed.sql` — dati iniziali: le 152 voci del glossario della scheda (sintesi SRD 5.2.1) e 206 termini del lessico
+- `supabase/migrations/…_dati_srd.sql` — dati di base, come migrazione così arrivano anche in produzione: le 152 voci del glossario nato per la scheda Kindle (sintesi SRD 5.2.1) e 206 termini del lessico
 - `app/` — app web (Vite + React + TypeScript) per cercare, consultare e gestire le voci
 - `client/glossario-client.js` — client per gli strumenti, ES5 senza dipendenze (va anche sul Kindle)
 
@@ -37,9 +37,9 @@ Serve un account Supabase e Node 20+. Docker serve solo se vuoi il database anch
 3. **Crea schema e dati**, dalla cartella del progetto:
    ```bash
    npx supabase login
-   npx supabase init            # crea supabase/config.toml, non tocca migrazioni e seed
+   npx supabase init            # crea supabase/config.toml, non tocca le migrazioni
    npx supabase link --project-ref <ref-del-progetto>
-   npx supabase db push --include-seed
+   npx supabase db push         # schema, dati SRD, bucket immagini
    ```
 4. **Crea il tuo utente admin**: *Authentication → Users → Add user* con la tua email e una password. Poi nel *SQL Editor*:
    ```sql
@@ -145,7 +145,8 @@ Formato del file: `fonte` (id, titolo, titolo_it, tipo, ruleset, url, livello, e
 
 - `:::sidebar Titolo` … `:::` per i riquadri laterali (anche `:::nota`, `:::avviso`…; il tipo diventa la classe CSS);
 - `> 📊 Statblock: [[p13.prisoner-13|Nome]]` per richiamare lo statblock di un mostro, che ha i numeri in `dati.stats` (`ac`, `hp`, `hp_dice`, `speed`, `abilities` str…cha, `cr`, `xp`, `pb`) e nell'app si vede come scheda;
-- `> 🗺️ Mappa 4.1: …` al posto delle mappe.
+- link come normali link Markdown all'URL di D&D Beyond, `[testo](https://www.dndbeyond.com/sources/…#Ancora)` (quelli relativi vengono resi assoluti): se esiste una voce con quella `origine`, l'app apre la voce del glossario, altrimenti la pagina su D&D Beyond in una nuova scheda. Così i link si «accendono» da soli man mano che importi altre pagine;
+- immagini e mappe come `![Mappa 4.1: didascalia](URL dell'immagine)`: lo script le scarica e le carica nel bucket privato `immagini` di Supabase, e nel testo diventano `storage:<fonte>/<file>`. Nell'app le vedono solo gli utenti con un ruolo, con link temporanei; un tocco le apre a dimensione piena. Se un'immagine non si scarica, resta il link originale e lo script lo segnala.
 
 Le sezioni di un manuale o di un'avventura usano `padre_id` e `ordine`: nell'app ogni sezione elenca le sue sottosezioni e ha i comandi per passare alla precedente o alla successiva.
 

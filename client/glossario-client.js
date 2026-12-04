@@ -11,6 +11,10 @@
  *   g.voce('srd521.prono', function (err, voce) { el.innerHTML = g.html(voce.testo, voce.collegamenti); });
  *   g.trova(['Prono', 'Afferrato'], function (err, mappa) { … });   // nome → { id, titolo, tipo }
  *
+ * html(testo, collegamenti, opzioni): opzioni.link(id, testo) per i collegamenti tra voci,
+ * opzioni.immagine(percorso, didascalia) per le immagini del glossario (private: di default
+ * compare solo la didascalia tra parentesi quadre).
+ *
  * Le risposte di voce/trova/lessico/facette restano in cache nel browser: se la rete manca
  * il client risponde con l'ultima copia (secondo argomento con .offline = true).
  */
@@ -94,6 +98,8 @@
   GlossarioClient.prototype.testoSemplice = function (md) {
     return String(md || '')
       .replace(LINK, function (m, b, e) { return e || b; })
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, function (m, alt) { return alt ? '[' + alt + ']' : ''; })
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/^\s*\|[\s:|-]+\|\s*$/gm, '')
       .replace(/^\s*\|(.*)\|\s*$/gm, function (m, c) { return c.split('|').map(function (x) { return x.replace(/^\s+|\s+$/g, ''); }).join(' — '); })
       .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/(^|\s)\*([^*]+)\*/g, '$1$2')
@@ -111,6 +117,22 @@
       s = s.replace(LINK, function (m, b, e) {
         var r = collegamenti[b], t = esc(e || (r && r.titolo) || b);
         segnaposto.push(r ? (opzioni.link ? opzioni.link(r.id, t) : '<a href="#voce/' + encodeURIComponent(r.id) + '" data-voce="' + esc(r.id) + '">' + t + '</a>') : '<span class="g-nolink">' + t + '</span>');
+        return '\u0000' + (segnaposto.length - 1) + '\u0000';
+      });
+      // immagini: quelle del glossario (storage:…) sono private, lo strumento decide come mostrarle
+      s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
+        var h;
+        if (/^storage:/.test(url)) h = opzioni.immagine ? opzioni.immagine(url.slice(8), alt) : '<span class="g-immagine">[' + esc(alt || 'immagine') + ']</span>';
+        else h = '<img src="' + esc(url) + '" alt="' + esc(alt) + '">';
+        segnaposto.push(h);
+        return '\u0000' + (segnaposto.length - 1) + '\u0000';
+      });
+      // link Markdown: verso una voce importata (stessa origine) o esterni
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, url) {
+        var r = collegamenti[url], h;
+        if (r) h = opzioni.link ? opzioni.link(r.id, esc(t)) : '<a href="#voce/' + encodeURIComponent(r.id) + '" data-voce="' + esc(r.id) + '">' + esc(t) + '</a>';
+        else h = '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(t) + '</a>';
+        segnaposto.push(h);
         return '\u0000' + (segnaposto.length - 1) + '\u0000';
       });
       s = esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*]+)\*/g, '$1<i>$2</i>');
