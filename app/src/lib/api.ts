@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Chiave, Facette, Fonte, Profilo, Revisione, Risultato, Termine, Voce, VoceDettaglio, VoceIndice } from './tipi'
+import type { Chiave, Facette, Fonte, Invito, Profilo, Revisione, Risultato, Termine, Voce, VoceDettaglio, VoceIndice } from './tipi'
 
 function ok<T>(r: { data: T | null; error: unknown }): T {
   if (r.error) throw r.error
@@ -78,6 +78,24 @@ export const api = {
   },
   async impostaRuolo(userId: string, ruolo: Profilo['ruolo']): Promise<void> {
     ok(await supabase.from('profili').update({ ruolo }).eq('user_id', userId))
+  },
+  async inviti(): Promise<Invito[]> {
+    return ok(await supabase.from('inviti').select('id,nome,prefisso,creato_il,scade_il,max_usi,usi,ultimo_uso,revocato_il').order('creato_il', { ascending: false })) || []
+  },
+  async creaInvito(nome: string, scade_il: string | null, max_usi: number | null): Promise<string> {
+    return ok(await supabase.rpc('glossario_crea_invito', { nome, scade_il, max_usi }))
+  },
+  async revocaInvito(id: string) {
+    ok(await supabase.from('inviti').update({ revocato_il: new Date().toISOString() }).eq('id', id))
+  },
+  async revocaInvitati(invito: string): Promise<number> {
+    return ok(await supabase.rpc('glossario_revoca_invitati', { invito }))
+  },
+  async infoInvito(token: string): Promise<{ valido: boolean; nome?: string; motivo?: string }> {
+    return ok(await supabase.rpc('glossario_info_invito', { token }))
+  },
+  async usaInvito(token: string, nome: string) {
+    return ok(await supabase.rpc('glossario_usa_invito', { token, nome }))
   },
   async chiavi(): Promise<Chiave[]> {
     return ok(await supabase.from('chiavi_strumenti').select('id,nome,prefisso,creata_il,revocata_il,ultimo_uso').order('creata_il', { ascending: false })) || []

@@ -95,7 +95,13 @@ export interface Termine {
   note: string | null
 }
 
-export interface Profilo { user_id: string; email: string | null; nome: string | null; ruolo: Ruolo; creato_il: string }
+export interface Profilo { user_id: string; email: string | null; nome: string | null; ruolo: Ruolo; creato_il: string; anonimo?: boolean; invito_id?: string | null }
+
+/** Link d'invito per i giocatori: il token in chiaro non è salvato */
+export interface Invito {
+  id: string; nome: string; prefisso: string; creato_il: string; scade_il: string | null
+  max_usi: number | null; usi: number; ultimo_uso: string | null; revocato_il: string | null
+}
 
 export interface Chiave { id: string; nome: string; prefisso: string; creata_il: string; revocata_il: string | null; ultimo_uso: string | null }
 

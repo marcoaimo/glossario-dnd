@@ -3,29 +3,123 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { aggiornaFacette, useFacette } from '../lib/facette'
 import { messaggio } from '../lib/supabase'
-import type { Chiave, Profilo } from '../lib/tipi'
+import type { Chiave, Invito, Profilo } from '../lib/tipi'
 
-function Utenti() {
-  const { sessione } = useAuth()
-  const [utenti, setUtenti] = useState<Profilo[]>([])
+const SCADENZE = [{ giorni: 7, nome: '1 settimana' }, { giorni: 30, nome: '1 mese' }, { giorni: 90, nome: '3 mesi' }, { giorni: 0, nome: 'Non scade' }]
+const data = (s: string) => new Date(s).toLocaleDateString('it-IT')
+const linkInvito = (token: string) => `${location.origin}${location.pathname}#/invito/${token}`
+
+function statoInvito(i: Invito) {
+  if (i.revocato_il) return 'revocato'
+  if (i.scade_il && new Date(i.scade_il) < new Date()) return 'scaduto'
+  if (i.max_usi !== null && i.usi >= i.max_usi) return 'esaurito'
+  return null
+}
+
+function Inviti({ utenti, aggiorna }: { utenti: Profilo[]; aggiorna: () => void }) {
+  const [inviti, setInviti] = useState<Invito[]>([])
+  const [nome, setNome] = useState('')
+  const [giorni, setGiorni] = useState(30)
+  const [usi, setUsi] = useState('')
+  const [creato, setCreato] = useState('')
+  const [copiato, setCopiato] = useState(false)
   const [errore, setErrore] = useState('')
-  const carica = () => api.profili().then(setUtenti).catch(e => setErrore(messaggio(e)))
+  const carica = () => api.inviti().then(setInviti).catch(e => setErrore(messaggio(e)))
   useEffect(() => { void carica() }, [])
+
+  async function crea(e: React.FormEvent) {
+    e.preventDefault(); setErrore(''); setCopiato(false)
+    try {
+      const scade = giorni ? new Date(Date.now() + giorni * 864e5).toISOString() : null
+      const token = await api.creaInvito(nome.trim() || 'Giocatori', scade, usi ? Number(usi) : null)
+      setCreato(linkInvito(token)); setNome(''); setUsi(''); void carica()
+    } catch (err) { setErrore(messaggio(err)) }
+  }
+  async function copia() {
+    try { await navigator.clipboard.writeText(creato); setCopiato(true) } catch { setCopiato(false) }
+  }
+  async function condividi() {
+    try { await navigator.share({ title: 'Glossario D&D', text: 'Ecco il link per entrare nel glossario D&D in italiano:', url: creato }) } catch { /* annullato */ }
+  }
+  async function revoca(i: Invito) {
+    const entrati = utenti.filter(u => u.invito_id === i.id && u.ruolo === 'lettore').length
+    if (!confirm(`Revocare il link «${i.nome}»? Nessuno potrà più usarlo per entrare.${entrati ? ` Chi è già entrato (${entrati}) mantiene l'accesso: puoi toglierlo dopo.` : ''}`)) return
+    try { await api.revocaInvito(i.id); void carica() } catch (e) { setErrore(messaggio(e)) }
+  }
+  async function togliAccesso(i: Invito, n: number) {
+    if (!confirm(`Togliere l'accesso alle ${n} persone entrate con «${i.nome}»? Non vedranno più il glossario finché non usano un nuovo link.`)) return
+    try { await api.revocaInvitati(i.id); aggiorna() } catch (e) { setErrore(messaggio(e)) }
+  }
+
+  return (
+    <section className="riquadro">
+      <h2>Link d'invito</h2>
+      <p className="muted">Crea un link da mandare a chi gioca con te: chi lo apre scrive il suo nome ed entra in sola lettura, senza email né password. Ogni browser o dispositivo da cui viene aperto conta come un uso.</p>
+      <form className="modulo" onSubmit={crea}>
+        <input value={nome} onChange={e => setNome(e.target.value)} placeholder="Per chi è? (es. Tavolo del venerdì)" maxLength={60} />
+        <div className="riga">
+          <label className="campo">Scadenza
+            <select value={giorni} onChange={e => setGiorni(Number(e.target.value))}>{SCADENZE.map(s => <option key={s.giorni} value={s.giorni}>{s.nome}</option>)}</select>
+          </label>
+          <label className="campo">Usi massimi
+            <input type="number" min={1} max={100} value={usi} onChange={e => setUsi(e.target.value)} placeholder="Illimitati" />
+          </label>
+        </div>
+        <div className="azioni"><button className="primario">Crea link</button></div>
+      </form>
+      {creato && (
+        <div className="avviso">
+          <b>Ecco il link: copialo ora, poi non sarà più visibile.</b><br />
+          <code className="chiave">{creato}</code><br />
+          <button onClick={copia}>{copiato ? 'Copiato!' : 'Copia'}</button>{' '}
+          {'share' in navigator && <><button onClick={condividi}>Condividi…</button>{' '}</>}
+          <button onClick={() => setCreato('')}>Fatto</button>
+        </div>
+      )}
+      {errore && <p className="errore">{errore}</p>}
+      {inviti.map(i => {
+        const stato = statoInvito(i)
+        const entrati = utenti.filter(u => u.invito_id === i.id)
+        const attivi = entrati.filter(u => u.ruolo === 'lettore')
+        return (
+          <div className="riga tra elenco" key={i.id}>
+            <div>
+              <b>{i.nome}</b> <code>{i.prefisso}…</code> {stato && <span className="badge">{stato}</span>}<br />
+              <small className="muted">
+                creato il {data(i.creato_il)}{i.scade_il ? ` · scade il ${data(i.scade_il)}` : ' · non scade'}
+                {' · '}usato {i.usi} {i.usi === 1 ? 'volta' : 'volte'}{i.max_usi ? ` su ${i.max_usi}` : ''}
+              </small>
+              {entrati.length > 0 && <><br /><small>Entrati: {entrati.map(u => u.nome || 'senza nome').join(', ')}</small></>}
+            </div>
+            <div className="azioni">
+              {!i.revocato_il && <button onClick={() => revoca(i)}>Revoca</button>}
+              {attivi.length > 0 && <button onClick={() => togliAccesso(i, attivi.length)}>Togli accesso ({attivi.length})</button>}
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+function Utenti({ utenti, aggiorna }: { utenti: Profilo[]; aggiorna: () => void }) {
+  const { sessione } = useAuth()
+  const [errore, setErrore] = useState('')
   async function ruolo(u: Profilo, r: string) {
-    try { await api.impostaRuolo(u.user_id, (r || null) as Profilo['ruolo']); void carica() } catch (e) { setErrore(messaggio(e)) }
+    try { await api.impostaRuolo(u.user_id, (r || null) as Profilo['ruolo']); aggiorna() } catch (e) { setErrore(messaggio(e)) }
   }
   return (
     <section className="riquadro">
       <h2>Utenti</h2>
-      <p className="muted">Invita i giocatori da Supabase (Authentication → Users → Invite user), poi assegna qui il ruolo. Senza ruolo non vedono nulla.</p>
+      <p className="muted">Chi entra con un link d'invito è già lettore. Gli account con email si creano da Supabase (Authentication → Users → Invite user); senza ruolo non vedono nulla.</p>
       {errore && <p className="errore">{errore}</p>}
-      {utenti.map(u => (
+      {utenti.filter(u => u.ruolo || !u.anonimo).map(u => (
         <div className="riga tra elenco" key={u.user_id}>
-          <div><b>{u.nome || u.email}</b><br /><small className="muted">{u.email}</small></div>
-          <select value={u.ruolo || ''} disabled={u.user_id === sessione?.user.id} onChange={e => ruolo(u, e.target.value)} aria-label={`Ruolo di ${u.email}`}>
-            <option value="">In attesa (nessun accesso)</option>
+          <div><b>{u.nome || u.email || 'Senza nome'}</b><br /><small className="muted">{u.anonimo ? 'entrato con un link d\'invito' : u.email}</small></div>
+          <select value={u.ruolo || ''} disabled={u.user_id === sessione?.user.id} onChange={e => ruolo(u, e.target.value)} aria-label={`Ruolo di ${u.email || u.nome}`}>
+            <option value="">{u.anonimo ? 'Nessun accesso' : 'In attesa (nessun accesso)'}</option>
             <option value="lettore">Lettore</option>
-            <option value="admin">Admin</option>
+            {!u.anonimo && <option value="admin">Admin</option>}
           </select>
         </div>
       ))}
@@ -109,5 +203,17 @@ function ImportExport() {
 }
 
 export default function Gestione() {
-  return (<div><h1>Gestione</h1><Utenti /><Chiavi /><ImportExport /></div>)
+  const [utenti, setUtenti] = useState<Profilo[]>([])
+  const [errore, setErrore] = useState('')
+  const carica = () => { api.profili().then(setUtenti).catch(e => setErrore(messaggio(e))) }
+  useEffect(() => { carica() }, [])
+  return (
+    <div>
+      <h1>Gestione</h1>
+      {errore && <p className="errore">{errore}</p>}
+      <Inviti utenti={utenti} aggiorna={carica} />
+      <Utenti utenti={utenti} aggiorna={carica} />
+      <Chiavi /><ImportExport />
+    </div>
+  )
 }

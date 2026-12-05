@@ -22,7 +22,7 @@ Il tuo materiale di D&D tradotto in italiano, in un database su Supabase. Lo leg
 | Chi | Come entra | Cosa può fare |
 |---|---|---|
 | Admin (tu) | login | tutto: voci, fonti, lessico, utenti, chiavi, import/export, storico |
-| Lettore (giocatori) | login, dopo che gli assegni il ruolo | cerca e legge |
+| Lettore (giocatori) | link d'invito creato in *Gestione*, oppure login dopo che gli assegni il ruolo | cerca e legge |
 | Strumento | chiave `gls_…` creata in *Gestione* | legge tramite le funzioni `glossario_*` |
 | Chiunque altro | — | niente (anche chi si registra resta «in attesa» finché non gli dai un ruolo) |
 
@@ -60,7 +60,13 @@ Serve un account Supabase e Node 20+. Docker serve solo se vuoi il database anch
    - in Supabase, *Authentication → URL Configuration*: Site URL `https://marcoaimo.github.io/glossario-dnd/`, da aggiungere anche tra i Redirect URLs
 
    L'indirizzo dell'app è `https://marcoaimo.github.io/glossario-dnd/`.
-6. **Giocatori**: *Authentication → Users → Invite user*. Quando hanno impostato la password, in *Gestione → Utenti* assegni il ruolo «Lettore».
+6. **Giocatori**: il modo più semplice è un link d'invito.
+   - Una volta sola, in Supabase: *Authentication → Sign In / Providers → Allow anonymous sign-ins* attivo.
+   - In *Gestione → Link d'invito* scegli per chi è, la scadenza e quanti usi; il link (`…/#/invito/inv_…`) si vede una volta sola: copialo o condividilo.
+   - Chi lo apre scrive il suo nome ed entra come «Lettore», senza email né password. L'accesso resta su quel browser; ogni browser o dispositivo conta come un uso. Dal proprio account può collegare un'email per entrare anche altrove.
+   - Puoi revocare il link e togliere l'accesso a chi è entrato con quel link. Un accesso anonimo senza invito non vede nulla.
+
+   In alternativa, account con email: *Authentication → Users → Invite user*; quando hanno impostato la password, in *Gestione → Utenti* assegni il ruolo «Lettore».
 7. **Strumenti**: in *Gestione → Chiavi degli strumenti* crei una chiave per ciascuno (si vede una volta sola) e la passi al client.
 
 In locale, con Docker attivo, `npx supabase start` crea un Supabase completo sul Mac con schema e dati iniziali; `npx supabase db reset` lo riporta allo stato pulito.

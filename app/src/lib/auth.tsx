@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     pronto, sessione, profilo,
     admin: profilo?.ruolo === 'admin',
     lettore: profilo?.ruolo === 'admin' || profilo?.ruolo === 'lettore',
-    ricarica: () => caricaProfilo(sessione),
+    ricarica: async () => { const { data } = await supabase.auth.getSession(); await caricaProfilo(data.session) },
     esci: async () => { await supabase.auth.signOut(); setProfilo(null); setSessione(null) },
   }
   return <Ctx.Provider value={valore}>{children}</Ctx.Provider>
