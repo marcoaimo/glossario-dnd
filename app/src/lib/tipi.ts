@@ -101,6 +101,13 @@ export interface Profilo { user_id: string; email: string | null; nome: string |
 export interface Invito {
   id: string; nome: string; prefisso: string; creato_il: string; scade_il: string | null
   max_usi: number | null; usi: number; ultimo_uso: string | null; revocato_il: string | null
+  tipo: 'invito' | 'pubblico'; fonti: string[] | null
+}
+
+/** Stato di un link, visibile a chi lo apre */
+export interface InfoLink {
+  valido: boolean; motivo?: string; nome?: string; tipo?: 'invito' | 'pubblico'; scade_il?: string | null
+  fonti?: { id: string; titolo: string }[] | null
 }
 
 export interface Chiave { id: string; nome: string; prefisso: string; creata_il: string; revocata_il: string | null; ultimo_uso: string | null }

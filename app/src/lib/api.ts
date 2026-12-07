@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Chiave, Facette, Fonte, Invito, Profilo, Revisione, Risultato, Termine, Voce, VoceDettaglio, VoceIndice } from './tipi'
+import type { Chiave, Facette, Fonte, InfoLink, Invito, Profilo, Revisione, Risultato, Termine, Voce, VoceDettaglio, VoceIndice } from './tipi'
 
 function ok<T>(r: { data: T | null; error: unknown }): T {
   if (r.error) throw r.error
@@ -80,10 +80,13 @@ export const api = {
     ok(await supabase.from('profili').update({ ruolo }).eq('user_id', userId))
   },
   async inviti(): Promise<Invito[]> {
-    return ok(await supabase.from('inviti').select('id,nome,prefisso,creato_il,scade_il,max_usi,usi,ultimo_uso,revocato_il').order('creato_il', { ascending: false })) || []
+    return ok(await supabase.from('inviti').select('id,nome,prefisso,creato_il,scade_il,max_usi,usi,ultimo_uso,revocato_il,tipo,fonti').order('creato_il', { ascending: false })) || []
   },
-  async creaInvito(nome: string, scade_il: string | null, max_usi: number | null): Promise<string> {
-    return ok(await supabase.rpc('glossario_crea_invito', { nome, scade_il, max_usi }))
+  async creaInvito(nome: string, scade_il: string | null, max_usi: number | null, tipo: Invito['tipo'], fonti: string[] | null): Promise<string> {
+    return ok(await supabase.rpc('glossario_crea_invito', { nome, scade_il, max_usi, tipo, fonti }))
+  },
+  async fontiInvito(id: string, fonti: string[] | null) {
+    ok(await supabase.from('inviti').update({ fonti }).eq('id', id))
   },
   async revocaInvito(id: string) {
     ok(await supabase.from('inviti').update({ revocato_il: new Date().toISOString() }).eq('id', id))
@@ -91,8 +94,11 @@ export const api = {
   async revocaInvitati(invito: string): Promise<number> {
     return ok(await supabase.rpc('glossario_revoca_invitati', { invito }))
   },
-  async infoInvito(token: string): Promise<{ valido: boolean; nome?: string; motivo?: string }> {
+  async infoInvito(token: string): Promise<InfoLink> {
     return ok(await supabase.rpc('glossario_info_invito', { token }))
+  },
+  async visitaLink(token: string): Promise<InfoLink> {
+    return ok(await supabase.rpc('glossario_visita_link', { token }))
   },
   async usaInvito(token: string, nome: string) {
     return ok(await supabase.rpc('glossario_usa_invito', { token, nome }))

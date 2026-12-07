@@ -22,11 +22,12 @@ Il tuo materiale di D&D tradotto in italiano, in un database su Supabase. Lo leg
 | Chi | Come entra | Cosa può fare |
 |---|---|---|
 | Admin (tu) | login | tutto: voci, fonti, lessico, utenti, chiavi, import/export, storico |
-| Lettore (giocatori) | link d'invito creato in *Gestione*, oppure login dopo che gli assegni il ruolo | cerca e legge |
+| Lettore (giocatori) | invito creato in *Gestione*, oppure login dopo che gli assegni il ruolo | cerca e legge (con un invito, solo le fonti scelte) |
+| Chi ha un link pubblico | link `…/#/link/pub_…` creato in *Gestione*, senza account | legge solo le fonti scelte, finché il link è valido |
 | Strumento | chiave `gls_…` creata in *Gestione* | legge tramite le funzioni `glossario_*` |
 | Chiunque altro | — | niente (anche chi si registra resta «in attesa» finché non gli dai un ruolo) |
 
-Le tabelle hanno Row Level Security. La chiave pubblica del progetto (anon/publishable) da sola non legge nulla: serve un login con ruolo oppure una chiave strumento valida.
+Le tabelle hanno Row Level Security. La chiave pubblica del progetto (anon/publishable) da sola non legge nulla: serve un login con ruolo, un link pubblico valido (l'app lo manda nell'header `x-glossario-link`) oppure una chiave strumento valida. Le fonti visibili si decidono in un solo punto, `glossario_fonti_lettura()`, usato da policy, immagini e funzioni di lettura.
 
 ## Messa in funzione
 
@@ -60,11 +61,10 @@ Serve un account Supabase e Node 20+. Docker serve solo se vuoi il database anch
    - in Supabase, *Authentication → URL Configuration*: Site URL `https://marcoaimo.github.io/glossario-dnd/`, da aggiungere anche tra i Redirect URLs
 
    L'indirizzo dell'app è `https://marcoaimo.github.io/glossario-dnd/`.
-6. **Giocatori**: il modo più semplice è un link d'invito.
-   - Una volta sola, in Supabase: *Authentication → Sign In / Providers → Allow anonymous sign-ins* attivo.
-   - In *Gestione → Link d'invito* scegli per chi è, la scadenza e quanti usi; il link (`…/#/invito/inv_…`) si vede una volta sola: copialo o condividilo.
-   - Chi lo apre scrive il suo nome ed entra come «Lettore», senza email né password. L'accesso resta su quel browser; ogni browser o dispositivo conta come un uso. Dal proprio account può collegare un'email per entrare anche altrove.
-   - Puoi revocare il link e togliere l'accesso a chi è entrato con quel link. Un accesso anonimo senza invito non vede nulla.
+6. **Giocatori**: in *Gestione → Link di condivisione* crei due tipi di link, entrambi con scadenza e con la scelta delle fonti visibili (tutto il glossario, anche le fonti future, oppure solo quelle spuntate). Il link si vede una volta sola: copialo o condividilo.
+   - **Invito con nome** (`…/#/invito/inv_…`): chi lo apre scrive il suo nome ed entra come «Lettore», senza email né password. Lo vedi tra gli utenti, puoi limitare gli usi e togliere l'accesso a chi è entrato. L'accesso resta su quel browser; dal proprio account può collegare un'email per entrare anche altrove. Richiede, una volta sola in Supabase, *Authentication → Sign In / Providers → Allow anonymous sign-ins* attivo. Un accesso anonimo senza invito non vede nulla.
+   - **Link pubblico** (`…/#/link/pub_…`): chiunque lo apra legge subito, senza nome né account; il link resta salvato nel browser finché non si esce. Revocato o scaduto, smette di funzionare per tutti alla richiesta successiva.
+   - Con *Fonti…* cambi le fonti di un link esistente: vale subito anche per chi è già entrato.
 
    In alternativa, account con email: *Authentication → Users → Invite user*; quando hanno impostato la password, in *Gestione → Utenti* assegni il ruolo «Lettore».
 7. **Strumenti**: in *Gestione → Chiavi degli strumenti* crei una chiave per ciascuno (si vede una volta sola) e la passi al client.

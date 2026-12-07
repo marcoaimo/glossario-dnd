@@ -8,7 +8,7 @@ button,.bottone{min-height:40px;padding:7px 12px;font-weight:bold;cursor:pointer
 button:disabled{color:#888;border-color:#bbb;cursor:default}
 .primario,button.primario{background:#111;color:#fff;border-color:#111}
 input,select,textarea{padding:8px;width:100%;min-width:0;min-height:40px}
-textarea{resize:vertical}input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0 6px 0 0;vertical-align:middle}
+textarea{resize:vertical}input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;margin:0 6px 0 0;vertical-align:middle;flex:none}
 :focus-visible{outline:2px solid #000;outline-offset:1px}
 code{font-size:13px;background:#f0f0f0;padding:0 3px}
 small,.muted{color:#555}.piccolo{font-size:13px}
@@ -86,3 +86,10 @@ aside[class^=riquadro-]{border:1px solid #444;background:#f4f4f4;padding:4px 12p
 .tipo-voce{font-size:11px;color:#555;border:1px solid #ccc;padding:0 5px;margin-left:6px;white-space:nowrap}
 .sottoindice>summary{cursor:pointer;font-size:13px;color:#444;padding:3px 0;margin-left:2px}
 .indice li.qui>a,.capitolo.qui>summary>a,.capitolo.foglia.qui>a{background:#111;color:#fff;padding:0 4px;text-decoration:none}
+button.link{min-height:0;padding:0;border:0;background:none;font-weight:normal;text-decoration:underline}
+.scelta-fonti{border:1px solid #bbb;padding:6px 10px;margin:6px 0;max-height:260px;overflow:auto}
+.scelta-fonti legend{font-size:13px;font-weight:bold;padding:0 4px}
+.scelta-fonti .spunta{display:flex;margin:0;min-height:32px}
+.scelta-fonti .gruppo{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#666;margin:6px 0 0}
+.azioni.compatte{margin:6px 0 0}.azioni.compatte>*{flex:0 0 auto;min-height:34px}
+.scelta-fonti{max-height:none}

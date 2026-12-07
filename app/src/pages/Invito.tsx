@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { supabase, messaggio } from '../lib/supabase'
+import type { InfoLink } from '../lib/tipi'
 
 /** Pagina del link d'invito (#/invito/<token>): entra senza email e diventa lettore. */
 export default function Invito() {
   const { token = '' } = useParams()
   const { sessione, profilo, lettore, ricarica } = useAuth()
   const navigate = useNavigate()
-  const [info, setInfo] = useState<{ valido: boolean; nome?: string; motivo?: string } | null>(null)
+  const [info, setInfo] = useState<InfoLink | null>(null)
   const [nome, setNome] = useState('')
   const [errore, setErrore] = useState('')
   const [occupato, setOccupato] = useState(false)
@@ -37,6 +38,7 @@ export default function Invito() {
   }
 
   const giaDentro = !!sessione && lettore && !profilo?.anonimo
+  if (info?.valido && info.tipo === 'pubblico') return <Navigate to={`/link/${token}`} replace />
   return (
     <main className="centro">
       <div className="eyebrow">D&amp;D · in italiano</div>
@@ -52,7 +54,9 @@ export default function Invito() {
       </>}
       {info?.valido && !giaDentro && (
         <form className="modulo" onSubmit={entra}>
-          <p>Sei stato invitato al glossario D&amp;D in italiano{info.nome ? <> (<b>{info.nome}</b>)</> : null}. Potrai consultare regole, incantesimi, mostri e avventure tradotti.</p>
+          <p>Sei stato invitato al glossario D&amp;D in italiano{info.nome ? <> (<b>{info.nome}</b>)</> : null}. {info.fonti
+            ? <> Potrai consultare: {info.fonti.map(f => f.titolo).join(', ')}.</>
+            : <> Potrai consultare regole, incantesimi, mostri e avventure tradotti.</>}</p>
           <label className="campo">Come ti chiami?
             <input required autoFocus maxLength={40} value={nome} onChange={e => setNome(e.target.value)} placeholder="Il nome che vedrà chi gestisce il glossario" />
           </label>

@@ -7,65 +7,129 @@ import type { Chiave, Invito, Profilo } from '../lib/tipi'
 
 const SCADENZE = [{ giorni: 7, nome: '1 settimana' }, { giorni: 30, nome: '1 mese' }, { giorni: 90, nome: '3 mesi' }, { giorni: 0, nome: 'Non scade' }]
 const data = (s: string) => new Date(s).toLocaleDateString('it-IT')
-const linkInvito = (token: string) => `${location.origin}${location.pathname}#/invito/${token}`
+const indirizzo = (token: string, tipo: Invito['tipo']) => `${location.origin}${location.pathname}#/${tipo === 'pubblico' ? 'link' : 'invito'}/${token}`
+const GRUPPI: { tipi: string[]; nome: string }[] = [
+  { tipi: ['srd', 'rulebook'], nome: 'Regole' },
+  { tipi: ['supplement'], nome: 'Supplementi' },
+  { tipi: ['adventure'], nome: 'Avventure' },
+  { tipi: ['homebrew', 'note'], nome: 'Homebrew e note' },
+]
 
 function statoInvito(i: Invito) {
   if (i.revocato_il) return 'revocato'
   if (i.scade_il && new Date(i.scade_il) < new Date()) return 'scaduto'
-  if (i.max_usi !== null && i.usi >= i.max_usi) return 'esaurito'
+  if (i.tipo === 'invito' && i.max_usi !== null && i.usi >= i.max_usi) return 'esaurito'
   return null
 }
 
+/** Scelta delle fonti condivise da un link: null = tutte, anche quelle aggiunte in futuro */
+function SceltaFonti({ valore, cambia }: { valore: string[] | null; cambia: (v: string[] | null) => void }) {
+  const facette = useFacette()
+  const fonti = facette?.fonti || []
+  const gruppi = [...GRUPPI, { tipi: [], nome: 'Altro' }].map(g => ({
+    ...g, fonti: fonti.filter(f => g.tipi.length ? g.tipi.includes(f.tipo) : !GRUPPI.some(x => x.tipi.includes(f.tipo))),
+  })).filter(g => g.fonti.length)
+  const scelte = new Set(valore || [])
+  const spunta = (id: string, si: boolean) => { const s = new Set(scelte); if (si) s.add(id); else s.delete(id); cambia([...s]) }
+  return (
+    <fieldset className="scelta-fonti">
+      <legend>Cosa si vede con questo link</legend>
+      <label className="spunta"><input type="radio" checked={valore === null} onChange={() => cambia(null)} />Tutto il glossario, anche le fonti aggiunte in futuro</label>
+      <label className="spunta"><input type="radio" checked={valore !== null} onChange={() => cambia(valore || fonti.filter(f => f.tipo === 'srd').map(f => f.id))} />Solo le fonti scelte</label>
+      {valore !== null && gruppi.map(g => (
+        <div key={g.nome}>
+          <div className="gruppo">{g.nome}</div>
+          {g.fonti.map(f => (
+            <label className="spunta" key={f.id}>
+              <input type="checkbox" checked={scelte.has(f.id)} onChange={e => spunta(f.id, e.target.checked)} />
+              {f.titolo_it || f.titolo} <small className="muted">&nbsp;{f.ruleset} · {f.voci} voci</small>
+            </label>
+          ))}
+        </div>
+      ))}
+      {valore !== null && !valore.length && <p className="errore piccolo">Scegli almeno una fonte.</p>}
+      {valore !== null && valore.length > 0 && !fonti.some(f => f.tipo === 'srd' && scelte.has(f.id)) &&
+        <p className="muted piccolo">Senza le regole SRD i collegamenti a condizioni, incantesimi e mostri restano testo semplice.</p>}
+    </fieldset>
+  )
+}
+
 function Inviti({ utenti, aggiorna }: { utenti: Profilo[]; aggiorna: () => void }) {
+  const facette = useFacette()
   const [inviti, setInviti] = useState<Invito[]>([])
+  const [tipo, setTipo] = useState<Invito['tipo']>('invito')
   const [nome, setNome] = useState('')
   const [giorni, setGiorni] = useState(30)
   const [usi, setUsi] = useState('')
+  const [fonti, setFonti] = useState<string[] | null>(null)
   const [creato, setCreato] = useState('')
   const [copiato, setCopiato] = useState(false)
+  const [modifica, setModifica] = useState<{ id: string; fonti: string[] | null } | null>(null)
   const [errore, setErrore] = useState('')
   const carica = () => api.inviti().then(setInviti).catch(e => setErrore(messaggio(e)))
   useEffect(() => { void carica() }, [])
+  const nomeFonte = (id: string) => { const f = facette?.fonti.find(x => x.id === id); return f ? (f.titolo_it || f.titolo) : id }
 
+  function cambiaTipo(t: Invito['tipo']) {
+    setTipo(t)
+    // un link pubblico parte dalle sole regole SRD: si aggiunge quello che si vuole mostrare
+    if (t === 'pubblico' && fonti === null) setFonti((facette?.fonti || []).filter(f => f.tipo === 'srd').map(f => f.id))
+  }
   async function crea(e: React.FormEvent) {
     e.preventDefault(); setErrore(''); setCopiato(false)
     try {
       const scade = giorni ? new Date(Date.now() + giorni * 864e5).toISOString() : null
-      const token = await api.creaInvito(nome.trim() || 'Giocatori', scade, usi ? Number(usi) : null)
-      setCreato(linkInvito(token)); setNome(''); setUsi(''); void carica()
+      const predefinito = tipo === 'pubblico' ? 'Link pubblico' : 'Giocatori'
+      const token = await api.creaInvito(nome.trim() || predefinito, scade, tipo === 'invito' && usi ? Number(usi) : null, tipo, fonti)
+      setCreato(indirizzo(token, tipo)); setNome(''); setUsi(''); setFonti(null); setTipo('invito'); void carica()
     } catch (err) { setErrore(messaggio(err)) }
   }
   async function copia() {
     try { await navigator.clipboard.writeText(creato); setCopiato(true) } catch { setCopiato(false) }
   }
   async function condividi() {
-    try { await navigator.share({ title: 'Glossario D&D', text: 'Ecco il link per entrare nel glossario D&D in italiano:', url: creato }) } catch { /* annullato */ }
+    try { await navigator.share({ title: 'Glossario D&D', text: 'Ecco il link al glossario D&D in italiano:', url: creato }) } catch { /* annullato */ }
   }
   async function revoca(i: Invito) {
     const entrati = utenti.filter(u => u.invito_id === i.id && u.ruolo === 'lettore').length
-    if (!confirm(`Revocare il link «${i.nome}»? Nessuno potrà più usarlo per entrare.${entrati ? ` Chi è già entrato (${entrati}) mantiene l'accesso: puoi toglierlo dopo.` : ''}`)) return
+    const testo = i.tipo === 'pubblico'
+      ? `Revocare il link pubblico «${i.nome}»? Chi lo usa smette subito di vedere il glossario.`
+      : `Revocare il link «${i.nome}»? Nessuno potrà più usarlo per entrare.${entrati ? ` Chi è già entrato (${entrati}) mantiene l'accesso: puoi toglierlo dopo.` : ''}`
+    if (!confirm(testo)) return
     try { await api.revocaInvito(i.id); void carica() } catch (e) { setErrore(messaggio(e)) }
   }
   async function togliAccesso(i: Invito, n: number) {
     if (!confirm(`Togliere l'accesso alle ${n} persone entrate con «${i.nome}»? Non vedranno più il glossario finché non usano un nuovo link.`)) return
     try { await api.revocaInvitati(i.id); aggiorna() } catch (e) { setErrore(messaggio(e)) }
   }
+  async function salvaFonti() {
+    if (!modifica) return
+    try { await api.fontiInvito(modifica.id, modifica.fonti); setModifica(null); void carica() } catch (e) { setErrore(messaggio(e)) }
+  }
 
   return (
     <section className="riquadro">
-      <h2>Link d'invito</h2>
-      <p className="muted">Crea un link da mandare a chi gioca con te: chi lo apre scrive il suo nome ed entra in sola lettura, senza email né password. Ogni browser o dispositivo da cui viene aperto conta come un uso.</p>
+      <h2>Link di condivisione</h2>
+      <p className="muted">
+        <b>Invito</b>: chi lo apre scrive il suo nome ed entra in sola lettura, senza email né password; lo vedi tra gli utenti e puoi togliergli l'accesso. Ogni browser da cui viene aperto conta come un uso.<br />
+        <b>Link pubblico</b>: chiunque abbia il link legge subito, senza nome né account. Revocandolo, smette di funzionare per tutti.
+      </p>
       <form className="modulo" onSubmit={crea}>
-        <input value={nome} onChange={e => setNome(e.target.value)} placeholder="Per chi è? (es. Tavolo del venerdì)" maxLength={60} />
+        <div className="riga">
+          <label className="spunta"><input type="radio" name="tipo" checked={tipo === 'invito'} onChange={() => cambiaTipo('invito')} />Invito con nome</label>
+          <label className="spunta"><input type="radio" name="tipo" checked={tipo === 'pubblico'} onChange={() => cambiaTipo('pubblico')} />Link pubblico</label>
+        </div>
+        <input value={nome} onChange={e => setNome(e.target.value)} placeholder={tipo === 'pubblico' ? 'Che link è? (es. One-shot Stranger Things)' : 'Per chi è? (es. Tavolo del venerdì)'} maxLength={60} />
+        <SceltaFonti valore={fonti} cambia={setFonti} />
         <div className="riga">
           <label className="campo">Scadenza
             <select value={giorni} onChange={e => setGiorni(Number(e.target.value))}>{SCADENZE.map(s => <option key={s.giorni} value={s.giorni}>{s.nome}</option>)}</select>
           </label>
-          <label className="campo">Usi massimi
+          {tipo === 'invito' && <label className="campo">Usi massimi
             <input type="number" min={1} max={100} value={usi} onChange={e => setUsi(e.target.value)} placeholder="Illimitati" />
-          </label>
+          </label>}
         </div>
-        <div className="azioni"><button className="primario">Crea link</button></div>
+        <div className="azioni"><button className="primario" disabled={fonti !== null && !fonti.length}>Crea link</button></div>
       </form>
       {creato && (
         <div className="avviso">
@@ -82,19 +146,34 @@ function Inviti({ utenti, aggiorna }: { utenti: Profilo[]; aggiorna: () => void 
         const entrati = utenti.filter(u => u.invito_id === i.id)
         const attivi = entrati.filter(u => u.ruolo === 'lettore')
         return (
-          <div className="riga tra elenco" key={i.id}>
+          <div className="elenco" key={i.id}>
             <div>
-              <b>{i.nome}</b> <code>{i.prefisso}…</code> {stato && <span className="badge">{stato}</span>}<br />
+              <b>{i.nome}</b> <span className="badge">{i.tipo === 'pubblico' ? 'pubblico' : 'invito'}</span> <code>{i.prefisso}…</code> {stato && <span className="badge">{stato}</span>}<br />
               <small className="muted">
                 creato il {data(i.creato_il)}{i.scade_il ? ` · scade il ${data(i.scade_il)}` : ' · non scade'}
-                {' · '}usato {i.usi} {i.usi === 1 ? 'volta' : 'volte'}{i.max_usi ? ` su ${i.max_usi}` : ''}
-              </small>
+                {' · '}{i.tipo === 'pubblico' ? `aperto ${i.usi} ${i.usi === 1 ? 'volta' : 'volte'}` : `usato ${i.usi} ${i.usi === 1 ? 'volta' : 'volte'}${i.max_usi ? ` su ${i.max_usi}` : ''}`}
+                {i.ultimo_uso ? ` · l'ultima il ${data(i.ultimo_uso)}` : ''}
+              </small><br />
+              <small>Fonti: {i.fonti ? i.fonti.map(nomeFonte).join(', ') : 'tutto il glossario'}</small>
               {entrati.length > 0 && <><br /><small>Entrati: {entrati.map(u => u.nome || 'senza nome').join(', ')}</small></>}
             </div>
-            <div className="azioni">
-              {!i.revocato_il && <button onClick={() => revoca(i)}>Revoca</button>}
-              {attivi.length > 0 && <button onClick={() => togliAccesso(i, attivi.length)}>Togli accesso ({attivi.length})</button>}
-            </div>
+            {modifica?.id !== i.id && (!i.revocato_il || attivi.length > 0) && (
+              <div className="azioni compatte">
+                {!i.revocato_il && <button onClick={() => setModifica({ id: i.id, fonti: i.fonti })}>Fonti…</button>}
+                {!i.revocato_il && <button onClick={() => revoca(i)}>Revoca</button>}
+                {attivi.length > 0 && <button onClick={() => togliAccesso(i, attivi.length)}>Togli accesso ({attivi.length})</button>}
+              </div>
+            )}
+            {modifica?.id === i.id && (
+              <div>
+                <SceltaFonti valore={modifica.fonti} cambia={f => setModifica({ id: i.id, fonti: f })} />
+                <p className="muted piccolo">La modifica vale subito per {i.tipo === 'pubblico' ? 'chi usa il link' : 'chi è già entrato con questo invito'}.</p>
+                <div className="azioni">
+                  <button className="primario" onClick={salvaFonti} disabled={modifica.fonti !== null && !modifica.fonti.length}>Salva</button>
+                  <button onClick={() => setModifica(null)}>Annulla</button>
+                </div>
+              </div>
+            )}
           </div>
         )
       })}
