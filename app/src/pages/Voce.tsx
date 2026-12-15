@@ -5,7 +5,9 @@ import { useAuth } from '../lib/auth'
 import { aggiornaFacette, nomeFonte, nomeTipo, useFacette } from '../lib/facette'
 import { messaggio } from '../lib/supabase'
 import { Testo } from '../lib/testo'
-import { CAMPI_INCANTESIMO, STATI, edizione, livello, type VoceDettaglio } from '../lib/tipi'
+import { BottoneConfronta } from '../lib/ConfrontoUi'
+import { TIPI_CONFRONTABILI } from '../lib/confronto'
+import { CAMPI_INCANTESIMO, RARITA, STATI, edizione, livello, type VoceDettaglio } from '../lib/tipi'
 
 function valore(v: unknown): string {
   if (Array.isArray(v)) return v.join(', ')
@@ -25,9 +27,15 @@ export function righeDati(v: { tipo: string; dati: Record<string, unknown> }): [
     if (note.length) out.push(['Note', note.join(' · ')])
     if (Array.isArray(d.classi) && d.classi.length) out.push(['Classi', d.classi.join(', ')])
   }
+  if (v.tipo === 'oggetto-magico') {
+    if (d.categoria) out.push(['Categoria', String(d.categoria)])
+    if (Array.isArray(d.rarita) && d.rarita.length) out.push(['Rarità', d.rarita.map(r => RARITA.find(x => x.id === r)?.nome || r).join(' / ')])
+    if (d.sintonia !== undefined) out.push(['Sintonia', d.sintonia ? `richiesta${d.sintonia_con ? ' ' + d.sintonia_con : ''}` : 'no'])
+  }
   for (const [k, x] of Object.entries(d)) {
     if (v.tipo === 'incantesimo' && CAMPI_INCANTESIMO.includes(k)) continue
-    if (v.tipo === 'mostro' && k === 'stats') continue
+    if (v.tipo === 'mostro' && ['stats', 'gs', 'taglia', 'tipo_creatura'].includes(k)) continue
+    if (v.tipo === 'oggetto-magico' && ['categoria', 'rarita', 'sintonia', 'sintonia_con', 'sintonia_classi'].includes(k)) continue
     if (x === '' || x === null || x === undefined) continue
     out.push([k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' '), valore(x)])
   }
@@ -106,6 +114,7 @@ export default function VocePagina() {
         <h1>{v.titolo}</h1>
         {v.titolo_en && <div className="muted">{v.titolo_en}</div>}
         {v.stato !== 'rivista' && <span className="badge">{STATI.find(s => s.id === v.stato)?.nome}</span>}
+        {TIPI_CONFRONTABILI.includes(v.tipo) && <div className="azioni compatte"><BottoneConfronta voce={{ id: v.id, titolo: v.titolo, tipo: v.tipo }} /></div>}
       </div>
       {v.tipo === 'mostro' && typeof v.dati?.stats === 'object' && v.dati.stats !== null && <SchedaMostro stats={v.dati.stats as Record<string, unknown>} />}
       {dati.length > 0 && <dl className="dati">{dati.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>}

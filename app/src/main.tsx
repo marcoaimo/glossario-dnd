@@ -15,6 +15,8 @@ import Accesso from './pages/Accesso'
 import Account from './pages/Account'
 import Invito from './pages/Invito'
 import LinkPagina from './pages/Link'
+import Confronta from './pages/Confronta'
+import { BarraConfronto } from './lib/ConfrontoUi'
 import './styles.css'
 
 const PIEDE = <footer className="piede">Uso privato. Il materiale dei manuali appartiene ai rispettivi titolari; le voci SRD 5.2.1 sono sotto licenza CC BY 4.0.</footer>
@@ -26,6 +28,7 @@ const LETTURA = [
   <Route key="fonti" path="/fonti" element={<Fonti />} />,
   <Route key="fonte" path="/fonte/:id" element={<FontePagina />} />,
   <Route key="lessico" path="/lessico" element={<Lessico />} />,
+  <Route key="confronta" path="/confronta" element={<Confronta />} />,
 ]
 
 function Navigazione({ admin = false }: { admin?: boolean }) {
@@ -34,6 +37,7 @@ function Navigazione({ admin = false }: { admin?: boolean }) {
       <NavLink to="/" end>Cerca</NavLink>
       <NavLink to="/fonti">Fonti</NavLink>
       <NavLink to="/lessico">Lessico</NavLink>
+      <NavLink to="/confronta">Confronta</NavLink>
       {admin && <NavLink to="/nuova">Nuova voce</NavLink>}
       {admin && <NavLink to="/gestione">Gestione</NavLink>}
     </nav>
@@ -61,6 +65,7 @@ function AppOspite() {
         </Routes>
       </main>
       {PIEDE}
+      <BarraConfronto />
     </>
   )
 }
@@ -112,6 +117,7 @@ function App() {
         </Routes>
       </main>
       {PIEDE}
+      <BarraConfronto />
     </>
   )
 }

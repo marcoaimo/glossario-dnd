@@ -6,6 +6,8 @@ import { nomeFonte, nomeTipo, useFacette } from '../lib/facette'
 import { Estratto } from '../lib/testo'
 import { CLASSI, EDIZIONI, GRADI_SFIDA, RARITA, SCUOLE, STATI, TAGLIE, edizione, gsTesto, livello, type Risultato } from '../lib/tipi'
 import { leggiDomanda, vettoreDomanda } from '../lib/significato'
+import { BottoneConfronta } from '../lib/ConfrontoUi'
+import { TIPI_CONFRONTABILI } from '../lib/confronto'
 
 const PAGINA = 30
 const PREF_EDIZIONE = 'glossario-edizione'
@@ -302,6 +304,7 @@ export default function Cerca() {
           {!carico && !risultati.length && <p className="muted">Nessuna voce. Prova a togliere un filtro o a cercare il nome inglese.</p>}
           {risultati.map(r => (
             <div className="risultato" key={r.id}>
+              {TIPI_CONFRONTABILI.includes(r.tipo) && <BottoneConfronta compatto voce={{ id: r.id, titolo: r.titolo, tipo: r.tipo }} />}
               <Link to={`/voce/${encodeURIComponent(r.id)}`} className="titolo">{r.titolo}</Link>
               {r.titolo_en && r.titolo_en !== r.titolo && <small> {r.titolo_en}</small>}
               {r.ruleset && !filtri.ruleset && <span className="badge edizione">{edizione(r.ruleset)}</span>}

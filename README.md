@@ -200,6 +200,10 @@ node tools/vettori.mjs --tutti        # ricalcola tutto
 
 Dopo `npm install --prefix tools`, `importa.mjs` aggiorna da solo i vettori della fonte importata. Il testo indicizzato è titolo, titolo inglese, tipo, alias e i primi ~1.800 caratteri della voce (il modello legge al massimo 512 token): per le sezioni lunghe delle avventure conta soprattutto l'inizio.
 
+## Confronto
+
+Creature, PNG, incantesimi, specie e oggetti magici si possono affiancare (fino a 4 voci): **Confronta** nella pagina della voce o **+** nei risultati di ricerca le mette in una barra in fondo allo schermo, da cui si apre il confronto (`#/confronta?ids=…`, il link si può condividere). La tabella mostra i dati strutturati (GS, CA, PF, velocità, caratteristiche; livello, scuola, componenti; categoria, rarità, sintonia), i campi letti dal testo (sensi, lingue, resistenze, taglia e velocità delle specie…) e i nomi di tratti e azioni per sezione. Il valore più alto di una riga è in grassetto con ▲, le righe uguali per tutte le voci sono in grigio e si possono nascondere con «Solo le differenze»; i tratti in comune hanno ✓. Dalla stessa pagina si cercano altre voci da aggiungere.
+
 ## Contenuti e riservatezza
 
 Le regole base sono il testo ufficiale italiano dei System Reference Document di Wizards of the Coast LLC, con licenza CC BY 4.0 (attribuzione completa nella nota di ciascuna fonte):

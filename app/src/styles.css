@@ -95,3 +95,25 @@ button.link{min-height:0;padding:0;border:0;background:none;font-weight:normal;t
 .scelta-fonti{max-height:none}
 .modi{display:flex;gap:0;margin:0 0 8px}.modi button{flex:1;min-height:36px;font-weight:normal}.modi button+button{border-left:0}.modi button.attiva{background:#111;color:#fff;font-weight:bold}
 .capito{font-size:14px;margin:6px 0;padding:6px 10px;border-left:3px solid #111;background:#f4f4f4}
+/* confronto */
+.risultato .confronta-piccolo{float:right;min-height:30px;min-width:30px;padding:0 8px;margin:0 0 4px 8px;font-size:16px}
+button.attiva,.confronta-piccolo.attiva{background:#111;color:#fff}
+.barra-confronto{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:2px solid #111;padding:6px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.barra-confronto .voci{flex:1;display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.barra-confronto .scelta{border:1px solid #777;padding:1px 2px 1px 6px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.barra-confronto .scelta button{min-height:0;border:0;padding:0 4px;background:none;font-weight:bold}
+.barra-confronto .comandi{display:flex;gap:6px}.barra-confronto .comandi>*{min-height:34px;padding:4px 10px}
+body:has(.barra-confronto) main{padding-bottom:90px}
+.confronto-scorri{overflow-x:auto;margin:10px 0;border:1px solid #bbb}
+table.confronto{border-collapse:collapse;width:100%;min-width:calc(110px + var(--colonne) * 150px);font-size:14px}
+table.confronto th,table.confronto td{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}
+table.confronto thead th{position:relative;padding-right:28px;border-bottom:2px solid #111;font-size:15px}
+table.confronto thead th small{display:block;font-weight:normal}
+table.confronto thead .togli{position:absolute;top:4px;right:2px;min-height:0;border:0;background:none;font-size:18px;padding:0 6px}
+table.confronto .etichetta{position:sticky;left:0;background:#fff;width:110px;min-width:110px;font-weight:bold;font-size:13px;z-index:1}
+table.confronto tr.gruppo th{background:#eee;font-size:12px;text-transform:uppercase;letter-spacing:1px;position:static}
+table.confronto tr.uguale td,table.confronto tr.uguale th.etichetta{color:#777}
+table.confronto td.migliore{font-weight:bold}
+table.confronto ul.nomi{margin:0;padding-left:0;list-style:none}table.confronto ul.nomi li.comune{font-weight:bold}
+table.confronto details summary{cursor:pointer}
+.aggiungi-confronto{margin-top:14px}.aggiungi-confronto .voce-da-aggiungere{display:block;width:100%;text-align:left;margin-top:4px;font-weight:normal}
