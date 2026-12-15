@@ -1,0 +1,11 @@
+{
+  "name": "glossario-vettori",
+  "private": true,
+  "type": "module",
+  "description": "Servizio che calcola il vettore delle domande per la ricerca per significato del glossario",
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  }
+}

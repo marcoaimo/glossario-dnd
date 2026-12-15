@@ -166,13 +166,28 @@ Le sezioni di un manuale o di un'avventura usano `padre_id` e `ordine`: ogni fon
 
 **Filtri per oggetti magici e mostri.** Scegliendo il tipo «Oggetti magici» compaiono categoria, rarità, sintonia, «utilizzabili da» (una classe: esclude gli oggetti in sintonia solo con altre classi) e «adatti al livello» (le rarità della tabella della DMG: raro dal 5°, molto raro dall'11°, leggendario dal 17°). Con «Mostri»: GS da/a, taglia, tipo di creatura e ordine per GS.
 
-**Per significato.** Accanto alla ricerca per parole c'è «Per significato»: si scrive una richiesta («un oggetto per un ladro di livello 5 per muoversi senza essere visti») e l'app:
+**Per significato.** Accanto alla ricerca per parole può comparire «Per significato»: si scrive una richiesta («un oggetto per un ladro di livello 5 per muoversi senza essere visti») e l'app:
 
 1. ne ricava i filtri ovvi (tipo di voce, classe, livello, rarità, GS), che compaiono tra i filtri e si possono togliere;
-2. calcola nel browser il vettore della domanda con multilingual-e5-small. Transformers.js arriva dal CDN jsDelivr, il modello (~120 MB) da Hugging Face, una volta sola: poi resta nella cache del browser. Nessuna API e nessun costo;
+2. chiede il vettore della domanda al **servizio dei vettori** (`servizi/vettori`), che usa lo stesso modello delle voci: il browser manda il testo e riceve 384 numeri, senza scaricare modelli;
 3. ordina le voci per somiglianza con il loro vettore (pgvector), con una piccola spinta a quelle che contengono anche le parole.
 
 Se cerchi oggetti per una classe, alla domanda si aggiunge il profilo della classe (per il ladro: furtività, destrezza, armi accurate…), così «per un ladro» pesa anche senza parole precise.
+
+**È spenta finché non la attivi:** in *Gestione → Ricerca per significato* inserisci l'indirizzo del servizio (con «Prova» per controllarlo). Senza indirizzo il pulsante non compare e restano solo la ricerca per parole e i filtri.
+
+Il servizio (`servizi/vettori/server.mjs`, Node 20, nessun database) carica il modello all'avvio (~120 MB su disco, ~300–500 MB di RAM) e risponde in poche decine di millisecondi. Su un droplet:
+
+```bash
+# copia la cartella servizi/vettori sul server, poi
+cp .env.example .env        # ORIGINI = indirizzo dell'app; SUPABASE_URL e SUPABASE_ANON_KEY = quelli pubblici dell'app
+docker build -t glossario-vettori .
+docker run -d --name glossario-vettori --restart unless-stopped -p 127.0.0.1:8787:8787 \
+  -v glossario-modelli:/app/modelli --env-file .env glossario-vettori
+# oppure senza Docker: npm install && node server.mjs (c'è anche glossario-vettori.service per systemd)
+```
+
+Davanti serve HTTPS (l'app è su HTTPS): per esempio Caddy con `vettori.tuodominio.it { reverse_proxy 127.0.0.1:8787 }`. Il servizio accetta solo le origini in `ORIGINI`, limita le richieste per IP (`LIMITE_MINUTO`) e, con `SUPABASE_URL` e `SUPABASE_ANON_KEY`, risponde solo a chi può leggere il glossario (login, link pubblico o chiave): l'app gli passa le stesse credenziali che usa con Supabase.
 
 I vettori delle voci si calcolano sul Mac, in locale, con lo stesso modello:
 

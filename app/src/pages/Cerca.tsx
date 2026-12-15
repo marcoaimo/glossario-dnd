@@ -38,12 +38,13 @@ export default function Cerca() {
   const [errore, setErrore] = useState('')
   const [aperti, setAperti] = useState(false)
   const [capito, setCapito] = useState<string[]>([])
-  const [modello, setModello] = useState('')
   const timer = useRef<number>(0)
   const vettore = useRef<{ q: string; testo: string; v: number[] } | null>(null)
   // filtri messi dalla lettura dell'ultima domanda: la domanda successiva li sostituisce
   const derivati = useRef<string[]>([])
-  const significato = params.get('modo') === 'significato'
+  const servizio = facette?.servizio_vettori || ''
+  // senza servizio configurato la ricerca per significato non c'è (un vecchio link «modo=significato» cerca per parole)
+  const significato = params.get('modo') === 'significato' && !!servizio
   const attivi = CHIAVI.filter(k => k !== 'ordine' && k !== 'ruleset' && filtri[k] !== undefined).length
   const vuoto = !q && attivi === 0
 
@@ -72,7 +73,7 @@ export default function Cerca() {
       .finally(() => { if (vivo) setCarico(false) })
     return () => { vivo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chiave])
+  }, [chiave, significato])
 
   function imposta(mod: Record<string, string | boolean | undefined>, sostituisci = false) {
     const p = new URLSearchParams(params)
@@ -88,8 +89,7 @@ export default function Cerca() {
     if (!significato || !q) return api.cerca(q, filtri, PAGINA, scarto)
     const testoVettore = leggiDomanda(q).perVettore(filtri)
     if (vettore.current?.testo !== testoVettore) {
-      const v = await vettoreDomanda(testoVettore, s => setModello(s.fase === 'scarico' ? `Scarico il modello per la ricerca per significato (una volta sola, circa 120 MB): ${s.percento ?? 0}%` : ''))
-      setModello('')
+      const v = await vettoreDomanda(testoVettore, servizio)
       vettore.current = { q, testo: testoVettore, v }
     }
     return api.cercaSignificato(vettore.current.v, q, filtri, PAGINA, scarto)
@@ -144,10 +144,12 @@ export default function Cerca() {
 
   return (
     <div>
-      <div className="modi" role="group" aria-label="Modo di ricerca">
-        <button type="button" className={!significato ? 'attiva' : ''} aria-pressed={!significato} onClick={() => cambiaModo(false)}>Per parole</button>
-        <button type="button" className={significato ? 'attiva' : ''} aria-pressed={significato} onClick={() => cambiaModo(true)}>Per significato</button>
-      </div>
+      {!!servizio && (
+        <div className="modi" role="group" aria-label="Modo di ricerca">
+          <button type="button" className={!significato ? 'attiva' : ''} aria-pressed={!significato} onClick={() => cambiaModo(false)}>Per parole</button>
+          <button type="button" className={significato ? 'attiva' : ''} aria-pressed={significato} onClick={() => cambiaModo(true)}>Per significato</button>
+        </div>
+      )}
       <form className="barra-ricerca" onSubmit={e => { e.preventDefault(); invia() }}>
         <input type="search" value={testo} onChange={e => scrivi(e.target.value)} autoFocus aria-label="Cerca nel glossario"
           placeholder={significato ? 'Descrivi cosa ti serve: un oggetto per un ladro di livello 5…' : 'Cerca: prono, afferrare, palla di fuoco, grappled…'} />
@@ -157,7 +159,6 @@ export default function Cerca() {
         ? <p className="avviso">La ricerca per significato non è ancora pronta: i vettori delle voci non sono stati calcolati (<code>node tools/vettori.mjs</code>).</p>
         : <p className="muted piccolo">Scrivi una richiesta in italiano: trova le voci più vicine al senso, anche senza le stesse parole. Tipo, classe, livello e rarità diventano filtri.</p>)}
       {significato && capito.length > 0 && <p className="capito">Ho capito: {capito.join(' · ')}</p>}
-      {modello && <p className="avviso">{modello}</p>}
 
       <div className="edizioni" role="group" aria-label="Edizione delle regole">
         {[{ id: '', nome: 'Tutte le regole' }, ...EDIZIONI].map(e => (

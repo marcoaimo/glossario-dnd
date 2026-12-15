@@ -85,6 +85,8 @@ export interface Facette {
   tipi_creatura?: string[]
   /** voci con il vettore per la ricerca per significato */
   vettori?: number
+  /** indirizzo del servizio dei vettori; null = ricerca per significato spenta */
+  servizio_vettori?: string | null
   totale: number
 }
 

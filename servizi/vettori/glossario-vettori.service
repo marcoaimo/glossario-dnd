@@ -1,0 +1,16 @@
+# systemd, in alternativa a Docker: copia in /etc/systemd/system/, poi
+#   systemctl daemon-reload && systemctl enable --now glossario-vettori
+[Unit]
+Description=Glossario D&D - servizio vettori (ricerca per significato)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/glossario-vettori
+EnvironmentFile=/opt/glossario-vettori/.env
+ExecStart=/usr/bin/node server.mjs
+Restart=on-failure
+User=glossario
+MemoryMax=700M
+
+[Install]
+WantedBy=multi-user.target

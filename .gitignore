@@ -10,3 +10,5 @@ inbox/
 content/
 *.service-key
 .DS_Store
+# modello scaricato dal servizio vettori
+servizi/vettori/modelli/

@@ -1,53 +1,40 @@
 /**
  * Ricerca per significato.
  *
- * Il vettore della domanda si calcola nel browser con lo stesso modello usato da tools/vettori.mjs
- * (multilingual-e5-small, quantizzato): nessuna API, il modello (~120 MB) si scarica da Hugging Face
- * la prima volta e poi resta nella cache del browser. Transformers.js si carica dal CDN solo quando serve,
- * così non pesa sull'app.
+ * Il vettore della domanda lo calcola il servizio servizi/vettori (un piccolo server con lo stesso modello
+ * che tools/vettori.mjs usa per le voci, multilingual-e5-small): il browser manda il testo e riceve 384 numeri,
+ * senza scaricare modelli. L'indirizzo del servizio è un'impostazione dell'admin (Gestione); finché è vuoto
+ * la ricerca per significato non compare.
  *
  * Prima del vettore, una lettura «a regole» della domanda ne ricava i filtri ovvi
  * (tipo di voce, classe, livello, rarità, GS): «un oggetto per un ladro di livello 5»
  * diventa tipo=oggetto magico, classe=Ladro, livello del gruppo=5.
  */
 import type { Filtri } from './api'
-
-const TRANSFORMERS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2'
-const MODELLO = 'Xenova/multilingual-e5-small'
-
-type Estrattore = (testo: string, opzioni: { pooling: 'mean'; normalize: boolean }) => Promise<{ data: Float32Array }>
-type Avanzamento = (stato: { fase: 'scarico' | 'pronto'; percento?: number }) => void
-let estrattore: Promise<Estrattore> | null = null
+import { linkPubblico, supabase } from './supabase'
 
 declare global {
-  // i test possono sostituire il modello con una funzione propria
+  // i test possono sostituire il servizio con una funzione propria
   var __glossarioVettore: ((testo: string) => Promise<number[]>) | undefined
 }
 
-/** Vettore della domanda (prefisso «query: », come vuole il modello e5) */
-export async function vettoreDomanda(testo: string, avanzamento?: Avanzamento): Promise<number[]> {
+/** Vettore della domanda, dal servizio all'indirizzo indicato (il servizio aggiunge il prefisso «query: ») */
+export async function vettoreDomanda(testo: string, servizio: string): Promise<number[]> {
   if (globalThis.__glossarioVettore) return globalThis.__glossarioVettore(`query: ${testo}`)
-  if (!estrattore) {
-    estrattore = (async () => {
-      const file = new Map<string, number>()
-      const { pipeline } = await import(/* @vite-ignore */ TRANSFORMERS)
-      return pipeline('feature-extraction', MODELLO, {
-        dtype: 'q8',
-        progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
-          if (p.status === 'progress' && p.file && p.total) {
-            file.set(p.file, (p.loaded || 0) / p.total)
-            const valori = [...file.values()]
-            avanzamento?.({ fase: 'scarico', percento: Math.round(100 * valori.reduce((a, b) => a + b, 0) / valori.length) })
-          }
-          if (p.status === 'ready') avanzamento?.({ fase: 'pronto' })
-        },
-      }) as Promise<Estrattore>
-    })()
-    estrattore.catch(() => { estrattore = null })
+  // il servizio controlla sul glossario che chi chiede possa leggerlo: gli passiamo le stesse credenziali
+  const { data } = await supabase.auth.getSession()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`
+  if (linkPubblico) headers['x-glossario-link'] = linkPubblico
+  let r: Response
+  try {
+    r = await fetch(`${servizio.replace(/\/$/, '')}/vettore`, { method: 'POST', headers, body: JSON.stringify({ testo }) })
+  } catch {
+    throw new Error('Il servizio della ricerca per significato non risponde: usa la ricerca per parole.')
   }
-  const e = await estrattore
-  const out = await e(`query: ${testo}`, { pooling: 'mean', normalize: true })
-  return Array.from(out.data)
+  const corpo = await r.json().catch(() => ({}))
+  if (!r.ok || !Array.isArray(corpo.vettore)) throw new Error(corpo.errore || `Il servizio della ricerca per significato ha risposto ${r.status}.`)
+  return corpo.vettore
 }
 
 // --- lettura della domanda -----------------------------------------------------------

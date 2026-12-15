@@ -94,6 +94,13 @@ export const api = {
   async inviti(): Promise<Invito[]> {
     return ok(await supabase.from('inviti').select('id,nome,prefisso,creato_il,scade_il,max_usi,usi,ultimo_uso,revocato_il,tipo,fonti').order('creato_il', { ascending: false })) || []
   },
+  async impostazione(chiave: string): Promise<string | null> {
+    const r = ok(await supabase.from('impostazioni').select('valore').eq('chiave', chiave).maybeSingle()) as { valore: string | null } | null
+    return r?.valore ?? null
+  },
+  async salvaImpostazione(chiave: string, valore: string | null) {
+    ok(await supabase.from('impostazioni').upsert({ chiave, valore, aggiornata_il: new Date().toISOString() }, { onConflict: 'chiave' }))
+  },
   async creaInvito(nome: string, scade_il: string | null, max_usi: number | null, tipo: Invito['tipo'], fonti: string[] | null): Promise<string> {
     return ok(await supabase.rpc('glossario_crea_invito', { nome, scade_il, max_usi, tipo, fonti }))
   },

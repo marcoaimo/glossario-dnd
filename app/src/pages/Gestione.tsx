@@ -281,6 +281,54 @@ function ImportExport() {
   )
 }
 
+/** Ricerca per significato: indirizzo del servizio dei vettori (servizi/vettori) e stato dei vettori delle voci */
+function Significato() {
+  const facette = useFacette()
+  const [url, setUrl] = useState('')
+  const [salvato, setSalvato] = useState<string | null>(null)
+  const [prova, setProva] = useState('')
+  const [errore, setErrore] = useState('')
+  useEffect(() => { api.impostazione('servizio_vettori').then(v => { setSalvato(v); setUrl(v || '') }).catch(e => setErrore(messaggio(e))) }, [])
+
+  async function salva(valore: string | null) {
+    setErrore('')
+    try {
+      await api.salvaImpostazione('servizio_vettori', valore)
+      setSalvato(valore); setUrl(valore || ''); aggiornaFacette()
+    } catch (e) { setErrore(messaggio(e)) }
+  }
+  async function verifica() {
+    setProva('Provo…')
+    try {
+      const r = await fetch(`${url.trim().replace(/\/$/, '')}/salute`)
+      const j = await r.json()
+      setProva(j.pronto ? `Il servizio risponde: modello ${j.modello} pronto.` : 'Il servizio risponde ma il modello si sta ancora caricando.')
+    } catch { setProva('Il servizio non risponde (indirizzo sbagliato, server spento o origine non ammessa in ORIGINI).') }
+  }
+
+  return (
+    <section className="riquadro">
+      <h2>Ricerca per significato</h2>
+      <p className="muted">
+        Il vettore della domanda lo calcola il servizio <code>servizi/vettori</code>, da ospitare su un server (vedi il README).
+        Finché l'indirizzo è vuoto, la ricerca per significato non compare nell'app.
+        Vettori calcolati: {facette ? `${facette.vettori ?? 0} voci su ${facette.totale}` : '…'} (<code>node tools/vettori.mjs</code>).
+      </p>
+      <form className="modulo" onSubmit={e => { e.preventDefault(); void salva(url.trim() || null) }}>
+        <input type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://vettori.esempio.it" />
+        <div className="azioni compatte">
+          <button className="primario" disabled={(url.trim() || null) === salvato}>{url.trim() ? 'Attiva' : 'Salva'}</button>
+          <button type="button" onClick={verifica} disabled={!url.trim()}>Prova</button>
+          {salvato && <button type="button" onClick={() => salva(null)}>Spegni</button>}
+        </div>
+      </form>
+      <p className="piccolo">{salvato ? <>Attiva, con il servizio <code>{salvato}</code>.</> : 'Spenta.'}</p>
+      {prova && <p className="muted piccolo">{prova}</p>}
+      {errore && <p className="errore">{errore}</p>}
+    </section>
+  )
+}
+
 export default function Gestione() {
   const [utenti, setUtenti] = useState<Profilo[]>([])
   const [errore, setErrore] = useState('')
@@ -292,6 +340,7 @@ export default function Gestione() {
       {errore && <p className="errore">{errore}</p>}
       <Inviti utenti={utenti} aggiorna={carica} />
       <Utenti utenti={utenti} aggiorna={carica} />
+      <Significato />
       <Chiavi /><ImportExport />
     </div>
   )
