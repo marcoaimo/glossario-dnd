@@ -117,6 +117,8 @@ Tutte accettano anche `chiave`; un utente loggato non ne ha bisogno.
   - `testo` (italiano) e `testo_en` (originale) in Markdown. Collegamenti con `[[srd521.prono]]`, `[[srd521.prono|a terra]]` o `[[Prono]]`.
   - `stato`: `estratta` (solo inglese) → `tradotta` (automatica) → `rivista` (controllata da te). Le voci riviste non vengono sovrascritte dagli import se non lo chiedi.
   - `dati` (JSON) per i campi strutturati: per gli incantesimi `livello`, `scuola`, `tempo`, `gittata`, `componenti`, `durata`, `concentrazione`, `rituale`, `classi`, che alimentano i filtri. Per i mostri, `stats`.
+  - Alcuni dati si ricavano da soli dal testo a ogni salvataggio (trigger `voci_dati_derivati`), dalla prima riga in corsivo: per gli oggetti magici `categoria`, `rarita` (elenco), `sintonia`, `sintonia_con`, `sintonia_classi`; per i mostri `gs` (da `stats.cr`), `taglia` e `tipo_creatura`.
+- **voci_vettori**: il vettore (embedding) di ogni voce per la ricerca per significato, con l'impronta del testo da cui è stato calcolato. Lo scrive solo `tools/vettori.mjs`; si legge da `glossario_cerca_significato`.
   - `padre_id` e `ordine` per la struttura di manuali e avventure (capitoli → sezioni).
 - **voci_revisioni**: la versione precedente di ogni modifica o eliminazione, ripristinabile dall'app.
 - **termini**: il lessico EN → IT che la traduzione automatica usa per tenere gli stessi nomi; `verificato` indica i termini controllati sul manuale italiano.
@@ -159,6 +161,29 @@ Formato del file: `fonte` (id, titolo, titolo_it, tipo, ruleset, url, livello, e
 - immagini e mappe come `![Mappa 4.1: didascalia](URL dell'immagine)`: lo script le scarica e le carica nel bucket privato `immagini` di Supabase, e nel testo diventano `storage:<fonte>/<file>`. Nell'app le vedono solo gli utenti con un ruolo, con link temporanei; un tocco le apre a dimensione piena. Se un'immagine non si scarica, resta il link originale e lo script lo segnala.
 
 Le sezioni di un manuale o di un'avventura usano `padre_id` e `ordine`: ogni fonte ha una pagina indice (`#/fonte/<id>`) con capitoli e sezioni come nell'originale, ogni voce mostra il percorso (fonte › capitolo › sezione) e i comandi per passare alla sezione precedente o successiva nell'ordine di lettura, anche tra capitoli diversi. Tra sorelle conta `ordine`, poi il titolo; le voci senza padre e senza `ordine` restano fuori dall'albero e nell'indice compaiono sotto «Altre voci», raggruppate per tipo.
+
+## Ricerca avanzata
+
+**Filtri per oggetti magici e mostri.** Scegliendo il tipo «Oggetti magici» compaiono categoria, rarità, sintonia, «utilizzabili da» (una classe: esclude gli oggetti in sintonia solo con altre classi) e «adatti al livello» (le rarità della tabella della DMG: raro dal 5°, molto raro dall'11°, leggendario dal 17°). Con «Mostri»: GS da/a, taglia, tipo di creatura e ordine per GS.
+
+**Per significato.** Accanto alla ricerca per parole c'è «Per significato»: si scrive una richiesta («un oggetto per un ladro di livello 5 per muoversi senza essere visti») e l'app:
+
+1. ne ricava i filtri ovvi (tipo di voce, classe, livello, rarità, GS), che compaiono tra i filtri e si possono togliere;
+2. calcola nel browser il vettore della domanda con multilingual-e5-small. Transformers.js arriva dal CDN jsDelivr, il modello (~120 MB) da Hugging Face, una volta sola: poi resta nella cache del browser. Nessuna API e nessun costo;
+3. ordina le voci per somiglianza con il loro vettore (pgvector), con una piccola spinta a quelle che contengono anche le parole.
+
+Se cerchi oggetti per una classe, alla domanda si aggiunge il profilo della classe (per il ladro: furtività, destrezza, armi accurate…), così «per un ladro» pesa anche senza parole precise.
+
+I vettori delle voci si calcolano sul Mac, in locale, con lo stesso modello:
+
+```bash
+npm install --prefix tools            # una volta sola (installa @huggingface/transformers, ~500 MB in tools/node_modules)
+node tools/vettori.mjs                # vettori mancanti o di voci cambiate
+node tools/vettori.mjs --fonte wa     # solo una fonte
+node tools/vettori.mjs --tutti        # ricalcola tutto
+```
+
+Dopo `npm install --prefix tools`, `importa.mjs` aggiorna da solo i vettori della fonte importata. Il testo indicizzato è titolo, titolo inglese, tipo, alias e i primi ~1.800 caratteri della voce (il modello legge al massimo 512 token): per le sezioni lunghe delle avventure conta soprattutto l'inizio.
 
 ## Contenuti e riservatezza
 

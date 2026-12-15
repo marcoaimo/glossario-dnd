@@ -1,0 +1,9 @@
+{
+  "name": "glossario-dnd-tools",
+  "private": true,
+  "type": "module",
+  "description": "Dipendenze facoltative degli strumenti: solo tools/vettori.mjs (ricerca per significato)",
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  }
+}

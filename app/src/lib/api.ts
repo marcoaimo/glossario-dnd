@@ -9,14 +9,26 @@ function ok<T>(r: { data: T | null; error: unknown }): T {
 export interface Filtri {
   tipo?: string; fonte?: string; ruleset?: string; stato?: string; tag?: string; padre?: string
   livello?: string; scuola?: string; classe?: string; concentrazione?: boolean; rituale?: boolean
-  ordine?: 'rilevanza' | 'alfabetico' | 'lettura'; solo_titolo?: boolean
+  ordine?: 'rilevanza' | 'alfabetico' | 'lettura' | 'gs'; solo_titolo?: boolean
+  // oggetti magici e mostri (dati ricavati dal testo)
+  categoria?: string; rarita?: string; sintonia?: 'si' | 'no'; livello_pg?: string
+  gs_min?: string; gs_max?: string; taglia?: string; tipo_creatura?: string
+}
+
+const pulisci = (filtri: Filtri) => {
+  const f: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(filtri)) if (v !== undefined && v !== '' && v !== false) f[k] = v
+  return f
 }
 
 export const api = {
   async cerca(q: string, filtri: Filtri, limite = 30, scarto = 0): Promise<Risultato[]> {
-    const f: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(filtri)) if (v !== undefined && v !== '' && v !== false) f[k] = v
-    return ok(await supabase.rpc('glossario_cerca', { q, filtri: f, limite, scarto })) || []
+    return ok(await supabase.rpc('glossario_cerca', { q, filtri: pulisci(filtri), limite, scarto })) || []
+  },
+  /** Ricerca per significato: vettore della domanda (384 valori) e, facoltative, le parole per una piccola spinta */
+  async cercaSignificato(vettore: number[], q: string, filtri: Filtri, limite = 30, scarto = 0): Promise<Risultato[]> {
+    const { ordine: _ordine, ...f } = filtri
+    return ok(await supabase.rpc('glossario_cerca_significato', { vettore, q, filtri: pulisci(f), limite, scarto })) || []
   },
   async voce(id: string): Promise<VoceDettaglio | null> {
     return ok(await supabase.rpc('glossario_voce', { voce_id: id }))

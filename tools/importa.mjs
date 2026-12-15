@@ -29,7 +29,8 @@
  *   ![didascalia](https://...immagine)      l'immagine viene scaricata e caricata nel bucket privato
  *                                           "immagini" di Supabase; nel testo diventa storage:<fonte>/<file>.
  *
- * Nessuna dipendenza: serve solo Node 20 o successivo.
+ * Nessuna dipendenza: serve solo Node 20 o successivo. Se è installato «npm install --prefix tools»,
+ * alla fine calcola anche i vettori per la ricerca per significato (tools/vettori.mjs).
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -287,3 +288,15 @@ for (let i = 0; i < ordinate.length; i += 25) {
 console.log(`✔ voci: ${tot.nuove} nuove, ${tot.aggiornate} aggiornate, ${tot.saltate} saltate perché riviste`);
 
 await salvaLessico();
+
+// Vettori per la ricerca per significato (tools/vettori.mjs): solo se le dipendenze facoltative sono installate
+if (existsSync(join(ROOT, "tools/node_modules/@huggingface/transformers")) || process.env.GLOSSARIO_VETTORI_FINTI === "1") {
+  try {
+    const { aggiornaVettori } = await import("./vettori.mjs");
+    await aggiornaVettori({ fonte: fonte.id });
+  } catch (e) {
+    console.error(`⚠ vettori non aggiornati: ${e.message}\n  Riprova con: node tools/vettori.mjs --fonte ${fonte.id}`);
+  }
+} else {
+  console.log(`ℹ ricerca per significato: per calcolare i vettori installa una volta «npm install --prefix tools», poi node tools/vettori.mjs`);
+}

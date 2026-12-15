@@ -81,7 +81,25 @@ export interface Facette {
   fonti: { id: string; titolo: string; titolo_it: string | null; tipo: string; ruleset: string; voci: number }[]
   tag: { tag: string; voci: number }[]
   edizioni: { ruleset: '2014' | '2024'; voci: number }[]
+  categorie?: string[]
+  tipi_creatura?: string[]
+  /** voci con il vettore per la ricerca per significato */
+  vettori?: number
   totale: number
+}
+
+export const RARITA = [
+  { id: 'comune', nome: 'Comune' }, { id: 'non-comune', nome: 'Non comune' }, { id: 'raro', nome: 'Raro' },
+  { id: 'molto-raro', nome: 'Molto raro' }, { id: 'leggendario', nome: 'Leggendario' }, { id: 'artefatto', nome: 'Artefatto' },
+  { id: 'variabile', nome: 'Rarità variabile' },
+]
+export const TAGLIE = ['minuscola', 'piccola', 'media', 'grande', 'enorme', 'mastodontica']
+export const GRADI_SFIDA = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, i) => String(i + 1))]
+export const gsNumero = (g: string) => g.includes('/') ? Number(g.split('/')[0]) / Number(g.split('/')[1]) : Number(g)
+export const gsTesto = (n: number | string | undefined) => {
+  const v = Number(n)
+  if (n === undefined || n === null || Number.isNaN(v)) return ''
+  return v === 0.125 ? '1/8' : v === 0.25 ? '1/4' : v === 0.5 ? '1/2' : String(v)
 }
 
 export interface Termine {
