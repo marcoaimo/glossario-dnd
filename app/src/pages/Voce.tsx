@@ -159,6 +159,7 @@ export default function VocePagina() {
       {errore && <p className="errore">{errore}</p>}
       <div className="azioni">
         <button onClick={() => history.length > 1 ? nav(-1) : nav('/')}>← Indietro</button>
+        {v.tipo === 'incantesimo' && <Link className="bottone" to={`/carte?id=${encodeURIComponent(v.id)}`}>Carta da stampare</Link>}
         {admin && <Link className="bottone primario" to={`/voce/${encodeURIComponent(v.id)}/modifica`}>Modifica</Link>}
       </div>
       {admin && (

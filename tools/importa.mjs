@@ -12,7 +12,8 @@
  *     "fonte":   { id, titolo, titolo_it, tipo, ruleset, url, livello, estratta_il, note, ordine },
  *     "termini": [ { en, it, categoria, ruleset, verificato, mantieni, note } ],   // facoltativo
  *     "voci":    [ { id, fonte_id, tipo, titolo, titolo_en, alias, tag, testo, testo_en,
- *                    stato, padre_id, ordine, pagina, origine, dati } ]
+ *                    stato, padre_id, ordine, pagina, origine, dati } ],
+ *     "tipi":    [ { id, nome, plurale, ordine } ]                                   // facoltativo: tipi di voce nuovi
  *   }
  *
  * Credenziali: SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY dalle variabili d'ambiente
@@ -28,6 +29,8 @@
  *                                           I link relativi (/sources/...) diventano assoluti.
  *   ![didascalia](https://...immagine)      l'immagine viene scaricata e caricata nel bucket privato
  *                                           "immagini" di Supabase; nel testo diventa storage:<fonte>/<file>.
+ *   ![didascalia](inbox/dh/mappa.jpg)       stessa cosa per un file locale sotto inbox/ (es. la mappa di un quickplay
+ *                                           scaricata dal VTT), con il percorso relativo alla radice del progetto.
  *
  * Nessuna dipendenza: serve solo Node 20 o successivo. Se è installato «npm install --prefix tools»,
  * alla fine calcola anche i vettori per la ricerca per significato (tools/vettori.mjs).
@@ -51,7 +54,7 @@ if (!file && !soloLessico) {
 // --- regole del database (supabase/migrations) -------------------------------------
 const TIPI_VOCE = ["condizione", "regola", "azione", "incantesimo", "mostro", "oggetto", "oggetto-magico", "classe",
   "sottoclasse", "privilegio", "specie", "background", "talento", "sezione", "tipo-danno", "scuola-magia",
-  "caratteristica", "abilita", "proprieta-arma", "maestria-arma", "termine"];
+  "caratteristica", "abilita", "proprieta-arma", "maestria-arma", "termine", "png", "mappa"];
 const TIPI_FONTE = ["rulebook", "supplement", "adventure", "srd", "homebrew", "note"];
 const STATI = ["estratta", "tradotta", "rivista"];
 const ID_FONTE = /^[a-z0-9][a-z0-9-]*$/;
@@ -62,6 +65,8 @@ const CAMPI_FONTE = ["id", "titolo", "titolo_it", "tipo", "ruleset", "url", "liv
 const CAMPI_TERMINE = ["en", "it", "categoria", "ruleset", "verificato", "mantieni", "note"];
 const LINK = /\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
 const IMMAGINE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g;
+const IMMAGINE_LOCALE = /!\[([^\]]*)\]\((?:\.\/)?(inbox\/[^)\s]+)\)/g;
+const ID_TIPO = /^[a-z][a-z0-9-]*$/;
 const LINK_RELATIVO = /(\]\()(\/(?:sources|spells|monsters|magic-items|equipment|feats|backgrounds|classes|species|races|compendium|attachments)[^)\s]*)\)/g;
 const BUCKET = "immagini";
 
@@ -116,7 +121,7 @@ if (soloLessico) {
 
 // --- lettura e controlli ------------------------------------------------------------
 const dati = JSON.parse(readFileSync(resolve(process.cwd(), file), "utf8"));
-const { fonte, termini = [], voci = [] } = dati;
+const { fonte, termini = [], voci = [], tipi = [] } = dati;
 for (const v of voci) for (const campo of ["testo", "testo_en"])
   if (typeof v[campo] === "string") v[campo] = v[campo].replace(LINK_RELATIVO, "$1https://www.dndbeyond.com$2)");
 const errori = [];
@@ -135,6 +140,11 @@ else {
   if (fonte.ruleset && !["2014", "2024"].includes(String(fonte.ruleset))) errori.push(`fonte.ruleset "${fonte.ruleset}": usa "2014" o "2024"`);
 }
 if (!Array.isArray(voci) || !voci.length) errori.push("il file non contiene voci");
+for (const t of tipi) {
+  if (!t.id || !ID_TIPO.test(t.id)) errori.push(`tipo "${t.id}": id non valido (minuscole, numeri e trattini)`);
+  if (!t.nome || !t.plurale) errori.push(`tipo "${t.id}": servono nome e plurale`);
+}
+const tipiValidi = new Set([...TIPI_VOCE, ...tipi.map((t) => t.id)]);
 
 const ids = new Set();
 const titoli = new Set();
@@ -148,7 +158,7 @@ for (const v of voci) {
   for (const t of [v.titolo, v.titolo_en, ...(v.alias ?? [])]) if (t) titoli.add(String(t).toLowerCase());
   if (v.fonte_id !== fonte?.id) errori.push(`${dove}: fonte_id "${v.fonte_id}" diverso da "${fonte?.id}"`);
   if (!v.titolo) errori.push(`${dove}: manca il titolo`);
-  if (!TIPI_VOCE.includes(v.tipo)) errori.push(`${dove}: tipo "${v.tipo}" non valido`);
+  if (!tipiValidi.has(v.tipo)) errori.push(`${dove}: tipo "${v.tipo}" non valido (aggiungilo in "tipi" se è nuovo)`);
   if (!STATI.includes(v.stato ?? "tradotta")) errori.push(`${dove}: stato "${v.stato}" non valido`);
   if ((v.stato ?? "tradotta") !== "estratta" && !v.testo && !conFigli.has(v.id)) avvisi.push(`${dove}: stato "${v.stato ?? "tradotta"}" ma testo italiano vuoto`);
   if (v.stato === "estratta" && !v.testo_en) avvisi.push(`${dove}: stato "estratta" ma testo_en vuoto`);
@@ -192,8 +202,16 @@ if (errori.length) {
 }
 
 const urlImmagini = [...new Set(voci.flatMap((v) => [...`${v.testo ?? ""}\n${v.testo_en ?? ""}`.matchAll(IMMAGINE)].map((m) => m[2])))];
+const fileImmagini = [...new Set(voci.flatMap((v) => [...`${v.testo ?? ""}\n${v.testo_en ?? ""}`.matchAll(IMMAGINE_LOCALE)].map((m) => m[2])))];
+for (const f of fileImmagini) if (!existsSync(join(ROOT, f))) errori.push(`immagine locale non trovata: ${f}`);
+if (errori.length) {
+  errori.forEach((e) => console.error(`✖ ${e}`));
+  console.error(`${errori.length} errori: niente è stato importato.`);
+  process.exit(1);
+}
 const nLink = voci.reduce((n, v) => n + (`${v.testo ?? ""}`.match(/\]\(https?:\/\/(www\.)?dndbeyond\.com\//g) ?? []).length, 0);
-if (urlImmagini.length || nLink) console.log(`  ${urlImmagini.length} immagini da caricare · ${nLink} link a D&D Beyond nel testo italiano`);
+if (urlImmagini.length || fileImmagini.length || nLink)
+  console.log(`  ${urlImmagini.length + fileImmagini.length} immagini da caricare (${fileImmagini.length} locali) · ${nLink} link a D&D Beyond nel testo italiano`);
 for (const v of voci) if (v.origine && !/^https?:\/\//.test(v.origine)) avvisi.push(`${v.id}: origine "${v.origine}" non è un URL assoluto`);
 
 if (prova) {
@@ -240,8 +258,15 @@ if (termini.length) {
   console.log(`✔ termini: ${nuovi.length} nuovi, ${termini.length - nuovi.length} già presenti`);
 }
 
+// --- 2b. tipi di voce nuovi (quelli già presenti restano come sono) -------------------
+if (tipi.length) {
+  await api("tipi?on_conflict=id", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal",
+    body: tipi.map((t) => ({ id: t.id, nome: t.nome, plurale: t.plurale, ordine: t.ordine ?? 100 })) });
+  console.log(`✔ tipi: ${tipi.map((t) => t.id).join(", ")}`);
+}
+
 // --- 3. immagini: scaricate e caricate nel bucket, riferimenti riscritti ---------------
-if (urlImmagini.length) {
+if (urlImmagini.length || fileImmagini.length) {
   const { createHash } = await import("node:crypto");
   const EST = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg", "image/avif": "avif" };
   const esistenti = new Set();
@@ -272,9 +297,31 @@ if (urlImmagini.length) {
       console.warn(`! immagine non importata, resta il link originale: ${url} (${e.message})`);
     }
   }
+  // file locali sotto inbox/: nome dal contenuto, così un file uguale non viene ricaricato
+  const TIPO_EST = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", avif: "image/avif" };
+  for (const f of fileImmagini) {
+    try {
+      const corpo = readFileSync(join(ROOT, f));
+      const est = (f.match(/\.([a-z0-9]+)$/i)?.[1] ?? "").toLowerCase();
+      const tipo = TIPO_EST[est];
+      if (!tipo) throw new Error(`estensione "${est}" non supportata`);
+      const nome = `${createHash("sha1").update(corpo).digest("hex").slice(0, 16)}.${est.replace("jpeg", "jpg")}`;
+      if (esistenti.has(nome)) { mappa.set(f, `storage:${fonte.id}/${nome}`); gia++; continue; }
+      const su = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${fonte.id}/${nome}`, {
+        method: "POST", headers: { ...headers, "Content-Type": tipo, "x-upsert": "true", "cache-control": "max-age=31536000" }, body: corpo,
+      });
+      if (!su.ok) throw new Error(`caricamento: ${su.status} ${await su.text()}`);
+      mappa.set(f, `storage:${fonte.id}/${nome}`); caricate++;
+    } catch (e) {
+      console.warn(`! immagine locale non importata: ${f} (${e.message})`);
+    }
+  }
   for (const v of voci) for (const campo of ["testo", "testo_en"])
-    if (typeof v[campo] === "string") v[campo] = v[campo].replace(IMMAGINE, (m, alt, url) => mappa.has(url) ? `![${alt}](${mappa.get(url)})` : m);
-  console.log(`✔ immagini: ${caricate} caricate, ${gia} già presenti, ${urlImmagini.length - caricate - gia} non riuscite`);
+    if (typeof v[campo] === "string") v[campo] = v[campo]
+      .replace(IMMAGINE, (m, alt, url) => mappa.has(url) ? `![${alt}](${mappa.get(url)})` : m)
+      .replace(IMMAGINE_LOCALE, (m, alt, f) => mappa.has(f) ? `![${alt}](${mappa.get(f)})` : m);
+  const totImm = urlImmagini.length + fileImmagini.length;
+  console.log(`✔ immagini: ${caricate} caricate, ${gia} già presenti, ${totImm - caricate - gia} non riuscite`);
 }
 
 // --- 4. voci, a blocchi, padri prima dei figli (le "rivista" restano protette) --------

@@ -18,7 +18,7 @@ const PER_TIPO = { livello: undefined, scuola: undefined, concentrazione: undefi
   sintonia: undefined, gs_min: undefined, gs_max: undefined, taglia: undefined, tipo_creatura: undefined }
 const nomeRarita = (r: string) => RARITA.find(x => x.id === r)?.nome.toLowerCase() || r
 
-function leggiFiltri(p: URLSearchParams): Filtri {
+export function leggiFiltri(p: URLSearchParams): Filtri {
   const f: Record<string, unknown> = {}
   for (const k of CHIAVI) {
     const v = p.get(k)
@@ -300,6 +300,7 @@ export default function Cerca() {
           <p className="conteggio riga tra">
             <span>{carico && !risultati.length ? 'Cerco…' : significato && q ? `le ${Math.min(totale, 200)} voci più vicine` : `${totale} ${totale === 1 ? 'voce' : 'voci'}`}</span>
             {filtri.fonte && <Link to={`/fonte/${encodeURIComponent(filtri.fonte)}`}>Indice di {nomeFonte(facette, filtri.fonte)} →</Link>}
+            {incantesimi && totale > 0 && !significato && <Link to={`/carte?${chiave}`}>Carte da stampare →</Link>}
           </p>
           {!carico && !risultati.length && <p className="muted">Nessuna voce. Prova a togliere un filtro o a cercare il nome inglese.</p>}
           {risultati.map(r => (

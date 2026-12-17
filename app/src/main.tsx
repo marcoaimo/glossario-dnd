@@ -16,6 +16,7 @@ import Account from './pages/Account'
 import Invito from './pages/Invito'
 import LinkPagina from './pages/Link'
 import Confronta from './pages/Confronta'
+import Carte from './pages/Carte'
 import { BarraConfronto } from './lib/ConfrontoUi'
 import './styles.css'
 
@@ -29,6 +30,7 @@ const LETTURA = [
   <Route key="fonte" path="/fonte/:id" element={<FontePagina />} />,
   <Route key="lessico" path="/lessico" element={<Lessico />} />,
   <Route key="confronta" path="/confronta" element={<Confronta />} />,
+  <Route key="carte" path="/carte" element={<Carte />} />,
 ]
 
 function Navigazione({ admin = false }: { admin?: boolean }) {

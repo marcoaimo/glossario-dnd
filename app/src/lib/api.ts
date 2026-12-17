@@ -33,6 +33,11 @@ export const api = {
   async voce(id: string): Promise<VoceDettaglio | null> {
     return ok(await supabase.rpc('glossario_voce', { voce_id: id }))
   },
+  /** Voci intere (testo compreso) per gli id dati: per le carte da stampare */
+  async vociComplete(ids: string[]): Promise<(Pick<Voce, 'id' | 'tipo' | 'titolo' | 'titolo_en' | 'testo' | 'testo_en' | 'dati'>)[]> {
+    if (!ids.length) return []
+    return ok(await supabase.from('voci').select('id,tipo,titolo,titolo_en,testo,testo_en,dati').in('id', ids)) || []
+  },
   async indice(fonte: string): Promise<VoceIndice[]> {
     return ok(await supabase.rpc('glossario_indice', { fonte })) || []
   },

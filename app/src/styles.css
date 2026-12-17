@@ -117,3 +117,42 @@ table.confronto td.migliore{font-weight:bold}
 table.confronto ul.nomi{margin:0;padding-left:0;list-style:none}table.confronto ul.nomi li.comune{font-weight:bold}
 table.confronto details summary{cursor:pointer}
 .aggiungi-confronto{margin-top:14px}.aggiungi-confronto .voce-da-aggiungere{display:block;width:100%;text-align:left;margin-top:4px;font-weight:normal}
+
+/* Carte degli incantesimi (63 × 88 mm), come il modello «carte degli incantesimi» */
+.carta{--inchiostro:#2b1313;--serif:Georgia,'Times New Roman',serif;--sans:Calibri,Carlito,'Segoe UI','Helvetica Neue',Arial,sans-serif;
+  position:relative;width:63mm;height:88mm;flex:none;overflow:hidden;background:#fff;color:var(--inchiostro);box-sizing:border-box;break-inside:avoid;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.con-taglio .carta{outline:.2mm dashed #aaa;outline-offset:-.2mm}
+.carta i{position:absolute;border:0 solid var(--inchiostro)}
+.carta .c-alto{left:1.3mm;right:6.6mm;top:1.3mm;border-top-width:.35mm}
+.carta .c-destra{right:1.3mm;top:7mm;bottom:1.3mm;border-right-width:.35mm}
+.carta .c-basso{left:6.6mm;right:1.3mm;bottom:1.3mm;border-bottom-width:.35mm}
+.carta .c-sinistra{left:1.3mm;top:1.3mm;bottom:7mm;border-left-width:.35mm}
+.carta-angolo,.carta-sigla{position:absolute;width:5.3mm;text-align:center;font:15pt/1 var(--serif)}
+.carta-angolo{top:1mm;right:1.2mm}.carta-sigla{left:1.2mm;bottom:1.4mm}
+.carta-parte{position:absolute;right:2.4mm;bottom:2.2mm;font:6pt var(--sans)}
+.carta-dentro{position:absolute;left:4mm;right:4mm;top:3.3mm;bottom:7.4mm;display:flex;flex-direction:column}
+.carta-titolo{font:11.5pt/1.05 var(--serif);text-transform:uppercase;margin:0 2.4mm 0 0;overflow-wrap:anywhere}
+.carta-sotto{font:8pt/1.2 var(--serif);margin:.7mm 0 2mm}
+.carta-campi{font:6.4pt/1.32 var(--sans);margin-bottom:2mm}
+.carta-corpo{flex:1;min-height:0;overflow:hidden;font-family:var(--sans);line-height:1.22;hyphens:auto;overflow-wrap:break-word}
+.carta-corpo p{margin:0 0 .9mm}
+.carta-corpo .livelli-superiori{margin-top:1.8mm}
+.carta-corpo .livelli-superiori>strong:first-child{display:block;font-size:.88em}
+.carta-corpo .carta-intestazione{font-weight:bold;margin-top:1.2mm}
+.carta-corpo ul,.carta-corpo ol{margin:0 0 .9mm;padding-left:3mm}
+.carta-corpo table{border-collapse:collapse;width:100%;font-size:.9em;margin:.5mm 0 1.2mm}
+.carta-corpo th,.carta-corpo td{border:.1mm solid #999;padding:.2mm .8mm;text-align:left;vertical-align:top}
+.carta-corpo blockquote{margin:0 0 .9mm 1.5mm;font-style:italic}
+.carta-corpo aside{border:.1mm solid #999;padding:.6mm 1mm;margin:0 0 .9mm}
+.carta-misura{position:fixed;left:-300mm;top:0;visibility:hidden;pointer-events:none}
+.fogli{display:flex;flex-wrap:wrap;gap:3mm;justify-content:center;margin:12px 0}
+.foglio{display:contents}
+@media print{
+  body.stampa-carte{max-width:none}
+  body.stampa-carte .top,body.stampa-carte .piede,body.stampa-carte .barra-confronto,body.stampa-carte .carte-comandi{display:none!important}
+  body.stampa-carte main{padding:0}
+  .fogli{display:block;margin:0}
+  .foglio{display:grid;grid-template-columns:repeat(3,63mm);grid-auto-rows:88mm;justify-content:center;align-content:center;width:210mm;height:296mm;break-after:page}
+  .foglio:last-child{break-after:auto}
+}

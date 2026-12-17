@@ -153,12 +153,23 @@ Cosa fa lo script (nessuna dipendenza, basta Node 20):
 - **Voci:** le passa da `glossario_importa` a blocchi, padri prima dei figli. Le voci con stato `rivista` restano protette, a meno di `--sovrascrivi-riviste`.
 - **Lessico:** alla fine salva il lessico aggiornato in `inbox/lessico.json`, così la traduzione successiva usa anche i termini appena aggiunti.
 
-Formato del file: `fonte` (id, titolo, titolo_it, tipo, ruleset, url, livello, estratta_il, note, ordine), `termini` facoltativi (en, it, categoria, ruleset, verificato, mantieni, note) e `voci` con gli stessi campi della tabella `voci`. Nel testo delle voci, oltre al Markdown normale:
+Formato del file: `fonte` (id, titolo, titolo_it, tipo, ruleset, url, livello, estratta_il, note, ordine), `tipi` e `termini` facoltativi (en, it, categoria, ruleset, verificato, mantieni, note) e `voci` con gli stessi campi della tabella `voci`. Nel testo delle voci, oltre al Markdown normale:
 
 - `:::sidebar Titolo` … `:::` per i riquadri laterali (anche `:::nota`, `:::avviso`…; il tipo diventa la classe CSS);
 - `> 📊 Statblock: [[p13.prisoner-13|Nome]]` per richiamare lo statblock di un mostro, che ha i numeri in `dati.stats` (`ac`, `hp`, `hp_dice`, `speed`, `abilities` str…cha, `cr`, `xp`, `pb`) e nell'app si vede come scheda;
 - link come normali link Markdown all'URL di D&D Beyond, `[testo](https://www.dndbeyond.com/sources/…#Ancora)` (quelli relativi vengono resi assoluti): se esiste una voce con quella `origine`, l'app apre la voce del glossario, altrimenti la pagina su D&D Beyond in una nuova scheda. Così i link si «accendono» da soli man mano che importi altre pagine;
 - immagini e mappe come `![Mappa 4.1: didascalia](URL dell'immagine)`: lo script le scarica e le carica nel bucket privato `immagini` di Supabase, e nel testo diventano `storage:<fonte>/<file>`. Nell'app le vedono solo gli utenti con un ruolo, con link temporanei; un tocco le apre a dimensione piena. Se un'immagine non si scarica, resta il link originale e lo script lo segnala.
+- immagini locali come `![Mappa 1.01: didascalia](inbox/dh/mappa.jpg)`, con il percorso relativo alla radice del progetto: stesso trattamento, ma il file viene letto dal disco (serve per le mappe dei quickplay, che su D&D Beyond hanno URL firmati che scadono).
+
+Il file può avere anche `tipi`, un elenco di tipi di voce nuovi (`id`, `nome`, `plurale`, `ordine`) che lo script aggiunge se mancano. I tipi `png` (personaggi non giocanti) e `mappa` sono già nella migrazione `20261214100000_tipi_png_mappa.sql`.
+
+### Avventure quickplay (VTT di D&D Beyond)
+
+I quickplay come *Dice Hard* non hanno pagine di compendio: la pagina di presentazione (`/play/campaigns/quickplay/<nome>`) ha solo la sinossi, e l'avventura vive nel VTT (`/games/<id>`) come una scena con mappa, segnaposto e note del DM. Si importano così:
+
+- **Lettura:** Claude apre il gioco con Claude in Chrome (il browser con il login), sceglie una per una le note dal menu del pannello *DM Prep* e ne legge l'HTML, senza toccare la scena, i token o la nebbia. La mappa si prende dall'URL dell'immagine caricata dal VTT. Note e mappa arrivano nella cartella Download e da lì in `inbox/<fonte>/`.
+- **Voci:** la sinossi più la nota generale diventano `<fonte>.introduzione`; ogni nota di scena è una `sezione` figlia, nell'ordine dei segnaposto; la mappa è una voce di tipo `mappa` con l'immagine locale e i link alle scene; i PNG delle sezioni «Who's Here?» diventano voci `png` sotto `<fonte>.personaggi`, con il profilo collegato al mostro dell'SRD e i brani di ogni scena in cui compaiono. I riferimenti tra scene diventano `[[<fonte>.<scena>|…]]`.
+- **Origine:** l'URL della pagina di presentazione con un'ancora per voce (`…/quickplay/dice-hard#5a-the-gatehouse`), visto che il VTT non ha indirizzi per le singole note.
 
 Le sezioni di un manuale o di un'avventura usano `padre_id` e `ordine`: ogni fonte ha una pagina indice (`#/fonte/<id>`) con capitoli e sezioni come nell'originale, ogni voce mostra il percorso (fonte › capitolo › sezione) e i comandi per passare alla sezione precedente o successiva nell'ordine di lettura, anche tra capitoli diversi. Tra sorelle conta `ordine`, poi il titolo; le voci senza padre e senza `ordine` restano fuori dall'albero e nell'indice compaiono sotto «Altre voci», raggruppate per tipo.
 
