@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { descriviPercorso, fontiDelPercorso, percorsoCondivisibile } from '../lib/condivisione'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { aggiornaFacette, useFacette } from '../lib/facette'
@@ -64,24 +66,49 @@ function Inviti({ utenti, aggiorna }: { utenti: Profilo[]; aggiorna: () => void 
   const [fonti, setFonti] = useState<string[] | null>(null)
   const [creato, setCreato] = useState('')
   const [copiato, setCopiato] = useState(false)
-  const [modifica, setModifica] = useState<{ id: string; fonti: string[] | null } | null>(null)
+  const [modifica, setModifica] = useState<{ id: string; fonti: string[] | null; destinazione: string } | null>(null)
   const [errore, setErrore] = useState('')
+  // pagina che il link apre: arriva da «Condividi con un link» (?condividi=…) o si incolla
+  const [params, setParams] = useSearchParams()
+  const [destinazione, setDestinazione] = useState('')
+  const modulo = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    const da = params.get('condividi')
+    if (!da) return
+    setDestinazione(da)
+    setParams(p => { p.delete('condividi'); return p }, { replace: true })
+    window.setTimeout(() => modulo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const percorso = percorsoCondivisibile(destinazione)
   const carica = () => api.inviti().then(setInviti).catch(e => setErrore(messaggio(e)))
   useEffect(() => { void carica() }, [])
   const nomeFonte = (id: string) => { const f = facette?.fonti.find(x => x.id === id); return f ? (f.titolo_it || f.titolo) : id }
 
   function cambiaTipo(t: Invito['tipo']) {
     setTipo(t)
-    // un link pubblico parte dalle sole regole SRD: si aggiunge quello che si vuole mostrare
-    if (t === 'pubblico' && fonti === null) setFonti((facette?.fonti || []).filter(f => f.tipo === 'srd').map(f => f.id))
+    // un link pubblico parte dalle sole regole SRD più le fonti della pagina che apre: si aggiunge quello che si vuole mostrare
+    if (t === 'pubblico' && fonti === null)
+      setFonti([...new Set([...(facette?.fonti || []).filter(f => f.tipo === 'srd').map(f => f.id), ...(percorso ? fontiDelPercorso(percorso) : [])])])
   }
+  // con una scelta di fonti, quelle della pagina condivisa si aggiungono da sole quando cambia la pagina (poi si possono togliere)
+  useEffect(() => {
+    if (!percorso) return
+    setFonti(attuali => {
+      if (attuali === null) return attuali
+      const mancanti = fontiDelPercorso(percorso).filter(f => !attuali.includes(f) && facette?.fonti.some(x => x.id === f))
+      return mancanti.length ? [...attuali, ...mancanti] : attuali
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [percorso, facette])
   async function crea(e: React.FormEvent) {
     e.preventDefault(); setErrore(''); setCopiato(false)
     try {
       const scade = giorni ? new Date(Date.now() + giorni * 864e5).toISOString() : null
       const predefinito = tipo === 'pubblico' ? 'Link pubblico' : 'Giocatori'
-      const token = await api.creaInvito(nome.trim() || predefinito, scade, tipo === 'invito' && usi ? Number(usi) : null, tipo, fonti)
-      setCreato(indirizzo(token, tipo)); setNome(''); setUsi(''); setFonti(null); setTipo('invito'); void carica()
+      if (percorso === null) { setErrore('La pagina da aprire non è un link del glossario condivisibile (ricerca, carte, confronto, voce, fonte o lessico).'); return }
+      const token = await api.creaInvito(nome.trim() || predefinito, scade, tipo === 'invito' && usi ? Number(usi) : null, tipo, fonti, percorso || null)
+      setCreato(indirizzo(token, tipo)); setNome(''); setUsi(''); setFonti(null); setTipo('invito'); setDestinazione(''); void carica()
     } catch (err) { setErrore(messaggio(err)) }
   }
   async function copia() {
@@ -102,9 +129,11 @@ function Inviti({ utenti, aggiorna }: { utenti: Profilo[]; aggiorna: () => void 
     if (!confirm(`Togliere l'accesso alle ${n} persone entrate con «${i.nome}»? Non vedranno più il glossario finché non usano un nuovo link.`)) return
     try { await api.revocaInvitati(i.id); aggiorna() } catch (e) { setErrore(messaggio(e)) }
   }
-  async function salvaFonti() {
+  async function salvaModifica() {
     if (!modifica) return
-    try { await api.fontiInvito(modifica.id, modifica.fonti); setModifica(null); void carica() } catch (e) { setErrore(messaggio(e)) }
+    const d = percorsoCondivisibile(modifica.destinazione)
+    if (d === null) { setErrore('La pagina da aprire non è un link del glossario condivisibile.'); return }
+    try { await api.modificaInvito(modifica.id, modifica.fonti, d || null); setModifica(null); void carica() } catch (e) { setErrore(messaggio(e)) }
   }
 
   return (
@@ -114,13 +143,21 @@ function Inviti({ utenti, aggiorna }: { utenti: Profilo[]; aggiorna: () => void 
         <b>Invito</b>: chi lo apre scrive il suo nome ed entra in sola lettura, senza email né password; lo vedi tra gli utenti e puoi togliergli l'accesso. Ogni browser da cui viene aperto conta come un uso.<br />
         <b>Link pubblico</b>: chiunque abbia il link legge subito, senza nome né account. Revocandolo, smette di funzionare per tutti.
       </p>
-      <form className="modulo" onSubmit={crea}>
+      <form className="modulo" onSubmit={crea} ref={modulo}>
         <div className="riga">
           <label className="spunta"><input type="radio" name="tipo" checked={tipo === 'invito'} onChange={() => cambiaTipo('invito')} />Invito con nome</label>
           <label className="spunta"><input type="radio" name="tipo" checked={tipo === 'pubblico'} onChange={() => cambiaTipo('pubblico')} />Link pubblico</label>
         </div>
         <input value={nome} onChange={e => setNome(e.target.value)} placeholder={tipo === 'pubblico' ? 'Che link è? (es. One-shot Stranger Things)' : 'Per chi è? (es. Tavolo del venerdì)'} maxLength={60} />
+        <label className="campo">Apre la pagina (facoltativo)
+          <input value={destinazione} onChange={e => setDestinazione(e.target.value)} placeholder="Incolla un link del glossario: ricerca, carte, confronto, voce…" />
+        </label>
+        {destinazione.trim() && (percorso === null
+          ? <p className="errore piccolo">Non è una pagina condivisibile: incolla un link di ricerca, carte, confronto, voce, fonte o lessico.</p>
+          : <p className="muted piccolo">Il link apre: {descriviPercorso(percorso)}{percorso && <> (<Link to={percorso}>vedi</Link>)</>}.</p>)}
         <SceltaFonti valore={fonti} cambia={setFonti} />
+        {percorso && fonti !== null && fontiDelPercorso(percorso).some(f => !fonti.includes(f)) &&
+          <p className="errore piccolo">La pagina mostra fonti che questo link non condivide: chi lo apre la vedrà vuota.</p>}
         <div className="riga">
           <label className="campo">Scadenza
             <select value={giorni} onChange={e => setGiorni(Number(e.target.value))}>{SCADENZE.map(s => <option key={s.giorni} value={s.giorni}>{s.nome}</option>)}</select>
@@ -155,21 +192,26 @@ function Inviti({ utenti, aggiorna }: { utenti: Profilo[]; aggiorna: () => void 
                 {i.ultimo_uso ? ` · l'ultima il ${data(i.ultimo_uso)}` : ''}
               </small><br />
               <small>Fonti: {i.fonti ? i.fonti.map(nomeFonte).join(', ') : 'tutto il glossario'}</small>
+              {i.destinazione && <><br /><small>Apre: <Link to={i.destinazione}>{descriviPercorso(i.destinazione)}</Link></small></>}
               {entrati.length > 0 && <><br /><small>Entrati: {entrati.map(u => u.nome || 'senza nome').join(', ')}</small></>}
             </div>
             {modifica?.id !== i.id && (!i.revocato_il || attivi.length > 0) && (
               <div className="azioni compatte">
-                {!i.revocato_il && <button onClick={() => setModifica({ id: i.id, fonti: i.fonti })}>Fonti…</button>}
+                {!i.revocato_il && <button onClick={() => setModifica({ id: i.id, fonti: i.fonti, destinazione: i.destinazione || '' })}>Modifica…</button>}
                 {!i.revocato_il && <button onClick={() => revoca(i)}>Revoca</button>}
                 {attivi.length > 0 && <button onClick={() => togliAccesso(i, attivi.length)}>Togli accesso ({attivi.length})</button>}
               </div>
             )}
             {modifica?.id === i.id && (
               <div>
-                <SceltaFonti valore={modifica.fonti} cambia={f => setModifica({ id: i.id, fonti: f })} />
-                <p className="muted piccolo">La modifica vale subito per {i.tipo === 'pubblico' ? 'chi usa il link' : 'chi è già entrato con questo invito'}.</p>
+                <label className="campo">Apre la pagina
+                  <input value={modifica.destinazione} onChange={e => setModifica({ ...modifica, destinazione: e.target.value })} placeholder="Vuoto: la ricerca" />
+                </label>
+                {percorsoCondivisibile(modifica.destinazione) === null && <p className="errore piccolo">Non è una pagina condivisibile.</p>}
+                <SceltaFonti valore={modifica.fonti} cambia={f => setModifica({ ...modifica, fonti: f })} />
+                <p className="muted piccolo">Le fonti cambiano subito per {i.tipo === 'pubblico' ? 'chi usa il link' : 'chi è già entrato con questo invito'}; la pagina vale per chi lo apre da adesso.</p>
                 <div className="azioni">
-                  <button className="primario" onClick={salvaFonti} disabled={modifica.fonti !== null && !modifica.fonti.length}>Salva</button>
+                  <button className="primario" onClick={salvaModifica} disabled={(modifica.fonti !== null && !modifica.fonti.length) || percorsoCondivisibile(modifica.destinazione) === null}>Salva</button>
                   <button onClick={() => setModifica(null)}>Annulla</button>
                 </div>
               </div>

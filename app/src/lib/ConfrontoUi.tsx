@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from './auth'
 import { MASSIMO, confronto, useConfronto, type Scelta } from './confronto'
 
 /** Pulsante «Confronta» di una voce: la aggiunge o la toglie dal confronto */
@@ -33,4 +34,13 @@ export function BarraConfronto() {
       </span>
     </div>
   )
+}
+
+/** Per l'admin: crea un link d'invito o pubblico che apre questa pagina (ricerca, carte, confronto, voce…) */
+export function BottoneCondividi({ etichetta = 'Condividi con un link' }: { etichetta?: string }) {
+  const { admin } = useAuth()
+  const { pathname, search } = useLocation()
+  const nav = useNavigate()
+  if (!admin) return null
+  return <button type="button" title="Crea un link d'invito o pubblico che apre questa pagina" onClick={() => nav(`/gestione?condividi=${encodeURIComponent(pathname + search)}`)}>{etichetta}</button>
 }

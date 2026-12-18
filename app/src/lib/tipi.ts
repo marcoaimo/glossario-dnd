@@ -122,11 +122,13 @@ export interface Invito {
   id: string; nome: string; prefisso: string; creato_il: string; scade_il: string | null
   max_usi: number | null; usi: number; ultimo_uso: string | null; revocato_il: string | null
   tipo: 'invito' | 'pubblico'; fonti: string[] | null
+  /** pagina dell'app che il link apre (percorso dopo #); null = la ricerca */
+  destinazione: string | null
 }
 
 /** Stato di un link, visibile a chi lo apre */
 export interface InfoLink {
-  valido: boolean; motivo?: string; nome?: string; tipo?: 'invito' | 'pubblico'; scade_il?: string | null
+  valido: boolean; motivo?: string; nome?: string; tipo?: 'invito' | 'pubblico'; scade_il?: string | null; destinazione?: string | null
   fonti?: { id: string; titolo: string }[] | null
 }
 

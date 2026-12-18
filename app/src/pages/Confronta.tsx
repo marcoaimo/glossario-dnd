@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
+import { BottoneCondividi } from '../lib/ConfrontoUi'
 import { MASSIMO, confronto, migliori, nomiComuni, righeConfronto, rigaUguale, useConfronto, type Riga } from '../lib/confronto'
 import { nomeTipo, useFacette } from '../lib/facette'
 import { messaggio } from '../lib/supabase'
@@ -71,7 +72,8 @@ export default function Confronta() {
       <div className="riga tra">
         <label className="spunta"><input type="checkbox" checked={soloDifferenze} onChange={e => setSoloDifferenze(e.target.checked)} disabled={voci.length < 2} />Solo le differenze</label>
         <span className="azioni compatte">
-          <button onClick={() => { void navigator.clipboard?.writeText(location.href) }} title="Copia il link a questo confronto">Copia link</button>
+          <button onClick={() => { void navigator.clipboard?.writeText(location.href) }} title="Copia il link a questo confronto (per chi ha già accesso)">Copia link</button>
+          {voci.length > 0 && <BottoneCondividi etichetta="Condividi" />}
           <button onClick={() => { confronto.svuota(); nav('/confronta') }}>Svuota</button>
         </span>
       </div>

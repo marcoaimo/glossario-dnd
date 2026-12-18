@@ -6,7 +6,7 @@ import { nomeFonte, nomeTipo, useFacette } from '../lib/facette'
 import { Estratto } from '../lib/testo'
 import { CLASSI, EDIZIONI, GRADI_SFIDA, RARITA, SCUOLE, STATI, TAGLIE, edizione, gsTesto, livello, type Risultato } from '../lib/tipi'
 import { leggiDomanda, vettoreDomanda } from '../lib/significato'
-import { BottoneConfronta } from '../lib/ConfrontoUi'
+import { BottoneCondividi, BottoneConfronta } from '../lib/ConfrontoUi'
 import { TIPI_CONFRONTABILI } from '../lib/confronto'
 
 const PAGINA = 30
@@ -302,6 +302,7 @@ export default function Cerca() {
             {filtri.fonte && <Link to={`/fonte/${encodeURIComponent(filtri.fonte)}`}>Indice di {nomeFonte(facette, filtri.fonte)} →</Link>}
             {incantesimi && totale > 0 && !significato && <Link to={`/carte?${chiave}`}>Carte da stampare →</Link>}
           </p>
+          {totale > 0 && !significato && <div className="azioni compatte"><BottoneCondividi etichetta="Condividi questa ricerca" /></div>}
           {!carico && !risultati.length && <p className="muted">Nessuna voce. Prova a togliere un filtro o a cercare il nome inglese.</p>}
           {risultati.map(r => (
             <div className="risultato" key={r.id}>

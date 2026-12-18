@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { aggiornaFacette, nomeFonte, nomeTipo, useFacette } from '../lib/facette'
 import { messaggio } from '../lib/supabase'
 import { Testo } from '../lib/testo'
-import { BottoneConfronta } from '../lib/ConfrontoUi'
+import { BottoneCondividi, BottoneConfronta } from '../lib/ConfrontoUi'
 import { TIPI_CONFRONTABILI } from '../lib/confronto'
 import { CAMPI_INCANTESIMO, RARITA, STATI, edizione, livello, type VoceDettaglio } from '../lib/tipi'
 
@@ -166,6 +166,7 @@ export default function VocePagina() {
         <div className="azioni">
           <Link className="bottone" to={`/nuova?da=${encodeURIComponent(v.id)}`}>Duplica</Link>
           <Link className="bottone" to={`/voce/${encodeURIComponent(v.id)}/storico`}>Storico</Link>
+          <BottoneCondividi etichetta="Condividi" />
           <button onClick={elimina}>Elimina</button>
         </div>
       )}

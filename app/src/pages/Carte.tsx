@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import { messaggio } from '../lib/supabase'
 import { angolo, fogli, impagina, inizialeScuola, intestazioneHtml, livelloNumero, type Carta, type IncantesimoCarta, type Misuratore } from '../lib/carte'
 import { leggiFiltri } from './Cerca'
+import { BottoneCondividi } from '../lib/ConfrontoUi'
 
 type Ordine = 'livello' | 'alfabetico' | 'ricerca'
 type Sigla = 'scuola' | 'nessuna' | 'testo'
@@ -175,6 +176,7 @@ export default function Carte() {
         {voci && !voci.length && <p className="muted">Nessun incantesimo con questi filtri.</p>}
         <div className="azioni">
           <button className="primario" disabled={!carte.length} onClick={() => window.print()}>Stampa o salva PDF</button>
+          <BottoneCondividi etichetta="Condividi queste carte" />
         </div>
         <p className="aiuto muted">Nella finestra di stampa: carta A4, margini «Nessuno», scala 100%, grafica di sfondo attiva.</p>
       </div>

@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { supabase, messaggio } from '../lib/supabase'
 import type { InfoLink } from '../lib/tipi'
+import { percorsoCondivisibile } from '../lib/condivisione'
 
 /** Pagina del link d'invito (#/invito/<token>): entra senza email e diventa lettore. */
 export default function Invito() {
@@ -20,6 +21,8 @@ export default function Invito() {
   }, [token])
   useEffect(() => { if (profilo?.nome && !nome) setNome(profilo.nome) }, [profilo]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const arrivo = (info?.destinazione && percorsoCondivisibile(info.destinazione)) || '/'
+
   async function entra(e: React.FormEvent) {
     e.preventDefault(); setErrore(''); setOccupato(true)
     try {
@@ -31,13 +34,14 @@ export default function Invito() {
       }
       await api.usaInvito(token, nome.trim())
       await ricarica()
-      navigate('/', { replace: true })
+      navigate(arrivo, { replace: true })
     } catch (err) {
       setErrore(messaggio(err))
     } finally { setOccupato(false) }
   }
 
   const giaDentro = !!sessione && lettore && !profilo?.anonimo
+  // pagina che il link apre (ricerca, carte, confronto…), ricontrollata prima di andarci
   if (info?.valido && info.tipo === 'pubblico') return <Navigate to={`/link/${token}`} replace />
   return (
     <main className="centro">
@@ -50,7 +54,7 @@ export default function Invito() {
       </>}
       {info?.valido && giaDentro && <>
         <p className="avviso">Hai già accesso al glossario con il tuo account.</p>
-        <div className="azioni"><Link className="bottone primario" to="/">Vai al glossario</Link></div>
+        <div className="azioni"><Link className="bottone primario" to={arrivo}>{arrivo === '/' ? 'Vai al glossario' : 'Apri la pagina condivisa'}</Link></div>
       </>}
       {info?.valido && !giaDentro && (
         <form className="modulo" onSubmit={entra}>

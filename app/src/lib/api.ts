@@ -97,7 +97,7 @@ export const api = {
     ok(await supabase.from('profili').update({ ruolo }).eq('user_id', userId))
   },
   async inviti(): Promise<Invito[]> {
-    return ok(await supabase.from('inviti').select('id,nome,prefisso,creato_il,scade_il,max_usi,usi,ultimo_uso,revocato_il,tipo,fonti').order('creato_il', { ascending: false })) || []
+    return ok(await supabase.from('inviti').select('id,nome,prefisso,creato_il,scade_il,max_usi,usi,ultimo_uso,revocato_il,tipo,fonti,destinazione').order('creato_il', { ascending: false })) || []
   },
   async impostazione(chiave: string): Promise<string | null> {
     const r = ok(await supabase.from('impostazioni').select('valore').eq('chiave', chiave).maybeSingle()) as { valore: string | null } | null
@@ -106,11 +106,11 @@ export const api = {
   async salvaImpostazione(chiave: string, valore: string | null) {
     ok(await supabase.from('impostazioni').upsert({ chiave, valore, aggiornata_il: new Date().toISOString() }, { onConflict: 'chiave' }))
   },
-  async creaInvito(nome: string, scade_il: string | null, max_usi: number | null, tipo: Invito['tipo'], fonti: string[] | null): Promise<string> {
-    return ok(await supabase.rpc('glossario_crea_invito', { nome, scade_il, max_usi, tipo, fonti }))
+  async creaInvito(nome: string, scade_il: string | null, max_usi: number | null, tipo: Invito['tipo'], fonti: string[] | null, destinazione: string | null = null): Promise<string> {
+    return ok(await supabase.rpc('glossario_crea_invito', { nome, scade_il, max_usi, tipo, fonti, destinazione }))
   },
-  async fontiInvito(id: string, fonti: string[] | null) {
-    ok(await supabase.from('inviti').update({ fonti }).eq('id', id))
+  async modificaInvito(id: string, fonti: string[] | null, destinazione: string | null) {
+    ok(await supabase.from('inviti').update({ fonti, destinazione }).eq('id', id))
   },
   async revocaInvito(id: string) {
     ok(await supabase.from('inviti').update({ revocato_il: new Date().toISOString() }).eq('id', id))
